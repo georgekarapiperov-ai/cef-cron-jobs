@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Traitors Night</title>
+<meta name="description" content="A Traitors-style party game for phones. Secret roles, round-table votes, night murders and a private chat for the traitors.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one phone-width column lit like a castle hall. The round table (stage) sits in the middle; the journal of votes and murders runs below it. */
+:root {
+  color-scheme: dark;
+  --bg: #1a0e11;
+  --surface: #261519;
+  --surface-2: #351e23;
+  --line: #4d2c33;
+  --fg: #f1e6d6;
+  --muted: #b39d93;
+  --brass: #d1a84f;
+  --brass-ink: #2b1c03;
+  --traitor: #e04a4f;
+  --faithful: #8fc3ab;
+  --display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --body: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: radial-gradient(ellipse at 50% -10%, #3a1a20 0%, var(--bg) 55%) fixed, var(--bg);
+  color: var(--fg);
+  font: 500 16px/1.45 var(--body);
+  min-height: 100dvh;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(28px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+[hidden] { display: none !important; }
+.wrap { max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1, h2, .display { font-family: var(--display); font-weight: 800; margin: 0; text-wrap: balance; letter-spacing: 0.02em; }
+h1 { font-size: clamp(2.5rem, 12vw, 3.4rem); line-height: 0.98; }
+h1 em { font-style: normal; color: var(--traitor); }
+h2 { font-size: 1.45rem; line-height: 1.15; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.label { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > .grow { flex: 1 1 0; min-width: 0; }
+.center { text-align: center; }
+.err { color: var(--traitor); font-weight: 700; }
+
+button, input, textarea { font: inherit; color: inherit; }
+button {
+  border: 0; border-radius: var(--r); padding: 14px 18px; font-weight: 700; cursor: pointer;
+  background: var(--surface-2); color: var(--fg); min-height: 50px;
+  transition: transform .08s ease;
+}
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { background: var(--brass); color: var(--brass-ink); }
+button.ghost { background: transparent; border: 1.5px solid var(--line); }
+button.small { min-height: 38px; padding: 8px 12px; font-size: 0.88rem; border-radius: 10px; }
+button.on { box-shadow: inset 0 0 0 2px var(--brass); background: color-mix(in srgb, var(--brass) 18%, var(--surface-2)); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+input[type=text], textarea {
+  width: 100%; min-height: 50px; padding: 12px 14px; border-radius: var(--r);
+  border: 1.5px solid var(--line); background: var(--surface); font-weight: 600;
+}
+textarea { min-height: 110px; resize: vertical; font-weight: 500; }
+input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 500; }
+
+.panel { background: var(--surface); border-radius: var(--r); padding: 16px; }
+.rules { padding-left: 1.2em; margin: 0; display: flex; flex-direction: column; gap: 7px; color: var(--muted); }
+.rules b { color: var(--fg); font-weight: 700; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.code { font-family: var(--display); font-weight: 800; font-size: 1.25rem; letter-spacing: 0.14em; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--faithful); margin-right: 6px; vertical-align: 1px; }
+.dot.off { background: var(--traitor); }
+.share { display: flex; gap: 8px; }
+.share input { font-size: 0.85rem; font-weight: 500; min-height: 44px; }
+
+.players { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.players li { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); font-weight: 700; font-size: 0.9rem; max-width: 100%; }
+.players li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players li small { font-weight: 800; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+.players li.out { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); }
+.players li.out span { text-decoration: line-through; }
+.players li small.t { color: var(--traitor); opacity: 1; }
+.players li small.f { color: var(--faithful); opacity: 1; }
+.players li button { all: unset; cursor: pointer; padding: 0 2px; font-weight: 800; opacity: 0.7; }
+
+.seg { display: grid; gap: 6px; background: var(--surface); padding: 6px; border-radius: var(--r); }
+.seg button { min-height: 42px; padding: 8px; background: transparent; font-size: 0.92rem; }
+.seg button[aria-pressed=true] { background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--brass); }
+
+.stage { display: flex; flex-direction: column; gap: 14px; }
+.head { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.clock { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 18vw, 4.6rem); text-align: center; line-height: 1; font-variant-numeric: tabular-nums; color: var(--brass); }
+.clock.done { color: var(--traitor); }
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.names button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.names button small { font-size: 0.7rem; font-weight: 700; color: var(--muted); white-space: normal; }
+.big { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 10vw, 2.7rem); line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.verdict { border-radius: var(--r); padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
+.verdict.t { background: color-mix(in srgb, var(--traitor) 18%, var(--surface)); }
+.verdict.t .display { color: var(--traitor); }
+.verdict.f { background: color-mix(in srgb, var(--faithful) 14%, var(--surface)); }
+.verdict.f .display { color: var(--faithful); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: 0.82rem; font-weight: 700; }
+.tally { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tally li { display: flex; justify-content: space-between; gap: 10px; background: var(--surface); border-radius: 10px; padding: 8px 12px; font-weight: 700; }
+.tally li b { font-variant-numeric: tabular-nums; color: var(--brass); }
+
+.journal { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.journal li { background: var(--surface); border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 3px; }
+.journal li .what { font-weight: 800; }
+.journal li .votes { color: var(--muted); font-size: 0.84rem; }
+.tag-t { color: var(--traitor); font-weight: 800; }
+.tag-f { color: var(--faithful); font-weight: 800; }
+
+/* private role sheet */
+.sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto;
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.rolecard { border-radius: 18px; padding: 22px 18px; text-align: center; display: flex; flex-direction: column; gap: 8px; border: 1.5px solid var(--line); background: var(--surface); }
+.rolecard .display { font-size: clamp(2.4rem, 12vw, 3.2rem); line-height: 1; }
+.rolecard.t { border-color: var(--traitor); background: color-mix(in srgb, var(--traitor) 14%, var(--surface)); }
+.rolecard.t .display { color: var(--traitor); }
+.rolecard.f { border-color: var(--faithful); background: color-mix(in srgb, var(--faithful) 10%, var(--surface)); }
+.rolecard.f .display { color: var(--faithful); }
+.chat { list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border-radius: var(--r); max-height: 46vh; overflow-y: auto; min-height: 120px; }
+.chat li { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
+.chat li.me { align-self: flex-end; background: color-mix(in srgb, var(--traitor) 30%, var(--surface-2)); }
+.chat li .from { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.chat li .when { font-size: 0.7rem; color: var(--muted); }
+.chat .empty { color: var(--muted); background: none; max-width: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="home" class="stack" hidden>
+    <p class="label">Party game · 4 to 15 players</p>
+    <h1>Traitors<br><em>Night</em></h1>
+    <p class="muted" id="homeLead">Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.</p>
+    <form id="joinForm" class="stack" autocomplete="off">
+      <label class="label" for="nameInput">Your name</label>
+      <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
+      <button class="primary" id="joinBtn" type="submit">Create a room</button>
+      <p class="err" id="homeErr" hidden></p>
+    </form>
+    <div id="codeJoin" class="stack">
+      <label class="label" for="codeInput">Got a room code?</label>
+      <div class="row">
+        <input id="codeInput" class="grow" type="text" maxlength="8" placeholder="e.g. KWMPT" style="text-transform:uppercase">
+        <button id="codeBtn" type="button">Join</button>
+      </div>
+    </div>
+    <div class="panel">
+      <ol class="rules">
+        <li><b>Join with the link</b> and type your name.</li>
+        <li><b>The game secretly picks the Traitors.</b> Everyone else is Faithful. Only you can see your role.</li>
+        <li><b>Each day</b> you argue it out in person, then everyone votes. Most votes is banished and their role is shown. A tie means a revote between the tied players.</li>
+        <li><b>Each night</b> the Traitors meet in their secret chat and must all pick the same Faithful to murder.</li>
+        <li><b>Faithful win</b> when every Traitor is banished. <b>Traitors win</b> when there are as many of them as Faithful left.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="roomView" class="stack" hidden>
+    <div class="bar">
+      <div><span class="label">Room</span><br><span class="code" id="roomCode"></span></div>
+      <div class="row">
+        <span class="muted" style="font-size:.85rem"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></span>
+        <button class="small primary" id="roleBtn" type="button" hidden>My role</button>
+        <button class="small ghost" id="leaveBtn" type="button">Leave</button>
+      </div>
+    </div>
+
+    <ul class="players" id="players" aria-label="Players"></ul>
+
+    <div id="lobby" class="stack" hidden>
+      <h2>Gathering at the castle</h2>
+      <div class="stack">
+        <span class="label">Send this link to everyone playing</span>
+        <div class="share">
+          <input id="shareLink" type="text" readonly aria-label="Room link">
+          <button class="small" id="copyBtn" type="button">Copy</button>
+        </div>
+      </div>
+      <div class="stack">
+        <span class="label">Traitors</span>
+        <div class="seg" id="tSeg" style="grid-template-columns:repeat(3,1fr)">
+          <button type="button" data-t="1" aria-pressed="false">1</button>
+          <button type="button" data-t="2" aria-pressed="false">2</button>
+          <button type="button" data-t="3" aria-pressed="false">3</button>
+        </div>
+      </div>
+      <div class="stack">
+        <span class="label">Talking time before each vote</span>
+        <div class="seg" id="mSeg" style="grid-template-columns:repeat(4,1fr)">
+          <button type="button" data-m="2" aria-pressed="false">2 min</button>
+          <button type="button" data-m="5" aria-pressed="false">5 min</button>
+          <button type="button" data-m="10" aria-pressed="false">10 min</button>
+          <button type="button" data-m="15" aria-pressed="false">15 min</button>
+        </div>
+      </div>
+      <button class="primary" id="startBtn" type="button">Choose the Traitors</button>
+      <p class="muted center" id="lobbyNote"></p>
+    </div>
+
+    <div id="game" class="stack" hidden>
+      <div id="stage" class="stage"></div>
+      <div class="stack" id="journalWrap" hidden>
+        <span class="label">Journal</span>
+        <ul class="journal" id="journal"></ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="wrap">
+    <div class="bar">
+      <span class="label" id="sheetTitle">Only for your eyes</span>
+      <button class="small ghost" id="sheetClose" type="button">Hide</button>
+    </div>
+    <div id="roleCard"></div>
+    <div id="matesWrap" class="stack" hidden></div>
+    <div id="chatWrap" class="stack" hidden>
+      <span class="label">Traitors' chat</span>
+      <ul class="chat" id="chat" aria-live="polite"></ul>
+      <form id="chatForm" class="row" autocomplete="off">
+        <input id="chatInput" class="grow" type="text" maxlength="300" placeholder="Message your fellow traitors">
+        <button class="primary" id="chatSend" type="submit">Send</button>
+      </form>
+    </div>
+    <div id="notesWrap" class="stack" hidden>
+      <label class="label" for="notes">Your private notes</label>
+      <textarea id="notes" placeholder="Who is acting strange? Notes stay on this phone."></textarea>
+    </div>
+  </div>
+</div>
+
+<script src="mqtt.min.js"></script>
+<script>
+(() => {
+"use strict";
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem("trt:" + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("trt:" + k, v); } catch {} },
+  del(k) { try { localStorage.removeItem("trt:" + k); } catch {} }
+};
+const rid = n => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); };
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clip = (s, n) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === "class") e.className = props[k];
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+    else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+  }
+  for (const c of kids) if (c != null && c !== false) e.append(c);
+  return e;
+}
+
+/* ---------- crypto ---------- */
+const subtle = crypto.subtle;
+const enc8 = new TextEncoder(), dec8 = new TextDecoder();
+const b64 = buf => { let s = ""; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const randB64 = n => b64(crypto.getRandomValues(new Uint8Array(n)));
+async function sha(s) { const h = await subtle.digest("SHA-256", enc8.encode(s)); return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, "0")).join(""); }
+const ECDH = { name: "ECDH", namedCurve: "P-256" };
+const pubOnly = j => ({ kty: "EC", crv: "P-256", x: j.x, y: j.y });
+async function aesFor(priv, pubJwk) {
+  const pub = await subtle.importKey("jwk", pubOnly(pubJwk), ECDH, false, []);
+  return subtle.deriveKey({ name: "ECDH", public: pub }, priv, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+const importGk = s => subtle.importKey("raw", unb64(s), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+async function seal(key, text) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv: b64(iv), ct: b64(await subtle.encrypt({ name: "AES-GCM", iv }, key, enc8.encode(text))) }; }
+async function unseal(key, box) { return dec8.decode(await subtle.decrypt({ name: "AES-GCM", iv: unb64(box.iv) }, key, unb64(box.ct))); }
+
+let myKeys = null;
+async function loadKeys() {
+  const saved = store.get("key");
+  if (saved) {
+    try { const j = JSON.parse(saved); myKeys = { priv: await subtle.importKey("jwk", j.priv, ECDH, true, ["deriveKey"]), pub: pubOnly(j.pub) }; return; } catch {}
+  }
+  const kp = await subtle.generateKey(ECDH, true, ["deriveKey"]);
+  const priv = await subtle.exportKey("jwk", kp.privateKey), pub = await subtle.exportKey("jwk", kp.publicKey);
+  store.set("key", JSON.stringify({ priv, pub }));
+  myKeys = { priv: kp.privateKey, pub: pubOnly(pub) };
+}
+
+/* ---------- identity + room ---------- */
+const params = new URLSearchParams(location.search);
+const BROKER = params.get("broker") || "wss://broker.emqx.io:8084/mqtt";
+const cleanRoom = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+let room = cleanRoom(params.get("room"));
+let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
+let myName = clip(store.get("name"), 16);
+const MAX = 15;
+
+let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = "";
+let state = null;
+const players = new Map();
+const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {} };
+let myRole = null, roleErr = false, gkKey = null, gkFor = null, pickH = null;
+const verified = {}, pickDec = {}, chatDec = {}, sent = new Set(), acted = new Set();
+let chatLoadedFor = null, sheetOpen = false;
+
+const base = () => "traitorsnight/v1/" + room + "/";
+const sorted = () => [...players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+const G = () => (state && state.gid) || "";
+const inRoster = id => !!(state && state.roster && state.roster.some(r => r.id === id));
+const isAlive = id => !!(state && state.alive && state.alive.includes(id));
+function nameOf(id) {
+  const r = state && state.roster && state.roster.find(x => x.id === id);
+  return (r && r.name) || (players.get(id) || {}).name || "Someone";
+}
+function hostId() {
+  if (!state) return null;
+  if (players.has(state.host)) return state.host;
+  const s = sorted();
+  return s.length ? s[0].id : null;
+}
+const isHost = () => hostId() === pid;
+const roleOf = id => verified[G() + "/" + id] || null;
+const isTraitor = () => !!(myRole && myRole.gid === G() && myRole.role === "traitor");
+const unlocked = () => !!(state && (state.nights || 0) >= 1);
+
+/* ---------- network ---------- */
+function connect() {
+  if (client || !room) return;
+  client = mqtt.connect(BROKER, { clientId: "tn_" + pid + "_" + rid(4), clean: true, reconnectPeriod: 2000, connectTimeout: 12000, keepalive: 30 });
+  client.on("connect", () => {
+    connected = true;
+    client.subscribe(base() + "#", { qos: 1 }, () => {
+      if (joined) announce();
+      if (!ready) setTimeout(() => { ready = true; if (wantJoin) join(); render(); }, 1200);
+    });
+    render();
+  });
+  client.on("close", () => { connected = false; render(); });
+  client.on("message", (topic, payload) => {
+    const sub = topic.slice(base().length);
+    let data = null;
+    if (payload && payload.length) { try { data = JSON.parse(payload.toString()); } catch { return; } }
+    const parts = sub.split("/"), type = parts[0], key = parts.slice(1).join("/");
+    if (sub === "state") onState(data);
+    else if (type === "p") onPlayer(parts[1], data);
+    else if (bag[type] && key) { if (data && typeof data === "object") bag[type][key] = data; else delete bag[type][key]; }
+    else return;
+    refresh();
+  });
+}
+function send(sub, obj) {
+  if (!client) return;
+  client.publish(base() + sub, obj == null ? "" : JSON.stringify(obj), { qos: 1, retain: true });
+}
+function sendOnce(sub, obj) { if (sent.has(sub)) return; sent.add(sub); send(sub, obj); }
+function announce() {
+  let t = Number(store.get("t:" + room));
+  if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
+  const me = { name: myName, t, pub: myKeys.pub };
+  players.set(pid, me);
+  send("p/" + pid, me);
+}
+function onPlayer(id, data) {
+  if (!/^[a-z0-9]{6,16}$/.test(id)) return;
+  if (!data || typeof data !== "object") {
+    players.delete(id);
+    if (id === pid && joined) { joined = false; wantJoin = false; store.del("in:" + room); homeErr = "You were removed from this room. You can join again."; }
+    return;
+  }
+  const name = clip(data.name, 16), t = Number(data.t);
+  if (!name || !isFinite(t)) return;
+  const pub = data.pub && typeof data.pub.x === "string" && typeof data.pub.y === "string" ? pubOnly(data.pub) : null;
+  players.set(id, { name, t, pub });
+}
+const PHASES = ["lobby", "reveal", "talk", "vote", "banished", "night", "morning", "over"];
+function onState(s, fromCache) {
+  if (!s || typeof s !== "object" || typeof s.v !== "number" || typeof s.by !== "string" || !PHASES.includes(s.phase)) return;
+  if (state && !(s.v > state.v || (s.v === state.v && s.by < state.by))) return;
+  s.log = Array.isArray(s.log) ? s.log.slice(-80) : [];
+  s.alive = Array.isArray(s.alive) ? s.alive : [];
+  state = s;
+  if (!fromCache) store.set("state:" + room, JSON.stringify(s));
+}
+function setState(patch) {
+  state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8) });
+  store.set("state:" + room, JSON.stringify(state));
+  send("state", state);
+  refresh();
+}
+
+/* ---------- derived secrets ---------- */
+let busy = false, again = false;
+async function refresh() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try { do { again = false; await derive(); } while (again); } catch (e) { console.warn(e); }
+  busy = false;
+  render();
+  autoActions();
+}
+async function derive() {
+  const g = G();
+  if (!g) return;
+  if (!myRole || myRole.gid !== g) {
+    myRole = null; roleErr = false; gkKey = null; gkFor = null; pickH = null;
+    try { const c = JSON.parse(store.get("role:" + room + ":" + g) || "null"); if (c && c.gid === g) myRole = c; } catch {}
+    const box = bag.role[g + "/" + pid];
+    if (!myRole && box && state.dealerPub && myKeys) {
+      try {
+        const r = JSON.parse(await unseal(await aesFor(myKeys.priv, state.dealerPub), box));
+        myRole = { gid: g, role: r.role, salt: r.salt, gk: r.gk, mates: Array.isArray(r.mates) ? r.mates : [] };
+        store.set("role:" + room + ":" + g, JSON.stringify(myRole));
+      } catch { roleErr = true; }
+    }
+  }
+  if (gkFor !== g) {
+    if (isTraitor()) { gkKey = await importGk(myRole.gk); gkFor = g; pickH = (await sha(myRole.gk + ":" + pid)).slice(0, 20); }
+    else if (bag.gk[g] && typeof bag.gk[g].gk === "string") { try { gkKey = await importGk(bag.gk[g].gk); gkFor = g; } catch {} }
+  }
+  for (const k in bag.reveal) {
+    if (!k.startsWith(g + "/") || verified[k]) continue;
+    const id = k.slice(g.length + 1), r = bag.reveal[k];
+    if (r && state.commits && state.commits[id] && (r.role === "traitor" || r.role === "faithful") && await sha(r.role + ":" + r.salt) === state.commits[id]) verified[k] = r.role;
+  }
+  if (gkKey && gkFor === g) {
+    if (chatLoadedFor !== g) {
+      chatLoadedFor = g;
+      try { const c = JSON.parse(store.get("chat:" + room + ":" + g) || "{}"); for (const k in c) chatDec[k] = c[k]; } catch {}
+    }
+    let changed = false;
+    for (const k in bag.chat) {
+      if (!k.startsWith(g + "/") || chatDec[k]) continue;
+      try { const m = JSON.parse(await unseal(gkKey, bag.chat[k])); chatDec[k] = { from: String(m.from), text: clip(m.text, 300), ts: Number(m.ts) || 0 }; changed = true; } catch {}
+    }
+    if (changed && isTraitor()) {
+      const mine = {}; for (const k in chatDec) if (k.startsWith(g + "/")) mine[k] = chatDec[k];
+      store.set("chat:" + room + ":" + g, JSON.stringify(mine));
+    }
+    for (const k in bag.pick) {
+      if (!k.startsWith(g + "/")) continue;
+      if (pickDec[k] && pickDec[k].raw === bag.pick[k]) continue;
+      try { const m = JSON.parse(await unseal(gkKey, bag.pick[k])); pickDec[k] = { raw: bag.pick[k], pid: String(m.pid), target: String(m.target) }; } catch {}
+    }
+  }
+}
+
+/* ---------- automatic steps ---------- */
+function autoActions() {
+  if (!state || !state.gid || !joined) return;
+  const g = state.gid;
+  const banishedMe = (state.log || []).some(l => l.kind === "banish" && l.who === pid) || (state.phase === "banished" && state.out === pid);
+  if (myRole && myRole.gid === g && (banishedMe || state.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
+  if (state.phase === "over" && isTraitor()) sendOnce("gk/" + g, { gk: myRole.gk });
+  if (state.phase === "vote" && isHost() && votesIn().length >= state.voters.length && state.voters.length) closeVote();
+  if (state.phase === "night" && isTraitor() && isAlive(pid)) { const v = consensus(); if (v) commitMurder(v); }
+}
+
+/* ---------- lobby ---------- */
+function join() {
+  if (!ready) { wantJoin = true; return; }
+  wantJoin = false;
+  if (!players.has(pid) && players.size >= MAX && (!state || state.phase === "lobby")) { homeErr = "This room is full (" + MAX + " players)."; render(); return; }
+  homeErr = ""; joined = true;
+  store.set("in:" + room, "1");
+  announce();
+  if (!state) setState({ phase: "lobby", host: pid, traitors: 3, talkMin: 5, gid: null, log: [], alive: [] });
+  refresh();
+}
+function leave() {
+  if (joined) send("p/" + pid, null);
+  joined = false; wantJoin = false; players.delete(pid); store.del("in:" + room); homeErr = "";
+  render();
+}
+const maxTraitors = n => Math.max(1, Math.min(3, Math.floor(n / 3)));
+const MIN = 4;
+
+async function startGame() {
+  const list = sorted().filter(p => p.pub);
+  if (list.length < MIN || acted.has("start")) return;
+  acted.add("start");
+  try {
+    const T = Math.min(state.traitors || 3, maxTraitors(list.length));
+    const gid = rid(8);
+    const traitors = shuffle(list.map(p => p.id)).slice(0, T);
+    const dealer = await subtle.generateKey(ECDH, true, ["deriveKey"]);
+    const dealerPub = pubOnly(await subtle.exportKey("jwk", dealer.publicKey));
+    const gk = randB64(32), commits = {};
+    for (const p of list) {
+      const role = traitors.includes(p.id) ? "traitor" : "faithful", salt = randB64(16);
+      const payload = JSON.stringify({ role, salt, gk: role === "traitor" ? gk : randB64(32), mates: role === "traitor" ? traitors : [] }).padEnd(900, " ");
+      send("role/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), payload));
+      commits[p.id] = await sha(role + ":" + salt);
+    }
+    // the dealer key and the role list are dropped here: no device keeps who the Traitors are
+    setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name })),
+      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, host: hostId() });
+  } finally { acted.delete("start"); }
+}
+
+/* ---------- day ---------- */
+function startTalk(day) {
+  setState({ phase: "talk", day, endsAt: Date.now() + (state.talkMin || 5) * 60000, out: null, victim: null });
+}
+function openVote() {
+  setState({ phase: "vote", round: 1, cands: state.alive.slice(), voters: state.alive.slice(), rounds: [] });
+}
+const voteKey = () => G() + "/" + state.day + "-" + state.round + "/";
+function votesIn() {
+  const pre = voteKey(), out = [];
+  for (const v of state.voters || []) {
+    const b = bag.vote[pre + v];
+    if (b && b.t && b.t !== v && (state.cands || []).includes(b.t)) out.push([v, b.t]);
+  }
+  return out;
+}
+function castVote(target) {
+  if (state.phase !== "vote" || !(state.voters || []).includes(pid) || target === pid) return;
+  send("vote/" + voteKey() + pid, { t: target });
+}
+function closeVote() {
+  const key = "close:" + G() + ":" + state.day + ":" + state.round;
+  if (acted.has(key)) return;
+  const votes = votesIn();
+  if (!votes.length) return;
+  acted.add(key);
+  const tally = {}; for (const c of state.cands) tally[c] = 0;
+  const vmap = {}; for (const [v, t] of votes) { tally[t]++; vmap[v] = t; }
+  const max = Math.max(...Object.values(tally));
+  const tied = state.cands.filter(c => tally[c] === max);
+  const rounds = (state.rounds || []).concat([{ round: state.round, votes: vmap, tally }]);
+  if (tied.length === 1 || state.round >= 3) {
+    const out = tied.length === 1 ? tied[0] : tied[rnd(tied.length)];
+    setState({ phase: "banished", out, fate: tied.length > 1, rounds,
+      alive: state.alive.filter(x => x !== out),
+      log: state.log.concat([{ day: state.day, kind: "banish", who: out, rounds, fate: tied.length > 1 }]) });
+  } else {
+    setState({ phase: "vote", round: state.round + 1, cands: tied, rounds });
+  }
+}
+function outcome() {
+  let tOut = 0;
+  for (const l of state.log) {
+    if (l.kind !== "banish") continue;
+    const r = roleOf(l.who);
+    if (!r) return null;
+    if (r === "traitor") tOut++;
+  }
+  const tAlive = (state.traitorCount || 0) - tOut, fAlive = state.alive.length - tAlive;
+  if (tAlive <= 0) return "faithful";
+  if (tAlive >= fAlive) return "traitors";
+  return "";
+}
+
+/* ---------- night ---------- */
+function pickOf(id) {
+  const pre = G() + "/" + state.day + "/";
+  for (const k in pickDec) if (k.startsWith(pre) && pickDec[k].pid === id) return pickDec[k].target;
+  return null;
+}
+const aliveMates = () => (myRole ? myRole.mates.filter(isAlive) : []);
+function consensus() {
+  const ms = aliveMates();
+  if (!ms.length) return null;
+  const picks = ms.map(pickOf);
+  const v = picks[0];
+  return v && picks.every(p => p === v) && isAlive(v) && !myRole.mates.includes(v) ? v : null;
+}
+async function pickVictim(target) {
+  if (!isTraitor() || !isAlive(pid) || state.phase !== "night" || !gkKey || !pickH) return;
+  send("pick/" + G() + "/" + state.day + "/" + pickH, await seal(gkKey, JSON.stringify({ pid, target, ts: Date.now() })));
+}
+function commitMurder(victim) {
+  const key = "murder:" + G() + ":" + state.day;
+  if (acted.has(key)) return;
+  acted.add(key);
+  setState({ phase: "morning", victim, alive: state.alive.filter(x => x !== victim),
+    log: state.log.concat([{ day: state.day, kind: "murder", who: victim }]) });
+}
+async function sendChat(text) {
+  if (!isTraitor() || !gkKey || !unlocked()) return;
+  send("chat/" + G() + "/" + rid(10), await seal(gkKey, JSON.stringify({ from: pid, text, ts: Date.now() })));
+}
+
+/* ---------- render ---------- */
+function render() {
+  const inRoom = !!room && joined;
+  $("home").hidden = inRoom;
+  $("roomView").hidden = !inRoom;
+  if (!inRoom) { $("sheet").hidden = true; return renderHome(); }
+
+  $("roomCode").textContent = room;
+  $("connDot").className = "dot" + (connected ? "" : " off");
+  $("connText").textContent = connected ? "Online" : "Reconnecting";
+  const phase = state ? state.phase : "lobby";
+  const inGame = phase !== "lobby";
+  $("roleBtn").hidden = !(inGame && inRoster(pid));
+  $("leaveBtn").hidden = inGame && inRoster(pid);
+  renderPlayers(inGame);
+  $("lobby").hidden = inGame;
+  $("game").hidden = !inGame;
+  if (!inGame) renderLobby(); else { renderStage(); renderJournal(); }
+  renderSheet();
+}
+
+function renderHome() {
+  const hasRoom = !!room;
+  $("homeLead").textContent = hasRoom
+    ? (ready ? (players.size ? "In room " + room + " now: " + sorted().map(p => p.name).join(", ") + "." : "You are opening room " + room + ". Add your name to join.") : "Looking for room " + room + "…")
+    : "Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.";
+  $("joinBtn").textContent = wantJoin ? "Joining…" : hasRoom ? "Join room " + room : "Create a room";
+  $("joinBtn").disabled = wantJoin || !myKeys;
+  $("codeJoin").hidden = hasRoom;
+  const inp = $("nameInput");
+  if (!inp.value && myName && document.activeElement !== inp) inp.value = myName;
+  $("homeErr").hidden = !homeErr; $("homeErr").textContent = homeErr;
+}
+
+function renderPlayers(inGame) {
+  const ul = $("players"); ul.replaceChildren();
+  const host = isHost(), hid = hostId();
+  const list = inGame && state.roster ? state.roster : sorted().map(p => ({ id: p.id, name: p.name }));
+  for (const p of list) {
+    const out = inGame && !isAlive(p.id);
+    const banished = inGame && state.log.some(l => l.kind === "banish" && l.who === p.id);
+    const r = roleOf(p.id);
+    const mark = out ? (banished ? (r ? el("small", { class: r === "traitor" ? "t" : "f" }, r) : el("small", null, "banished")) : el("small", { class: "f" }, "murdered")) : null;
+    ul.append(el("li", { class: out ? "out" : "" },
+      el("span", null, p.name),
+      p.id === pid ? el("small", null, "you") : null,
+      p.id === hid ? el("small", null, "host") : null,
+      mark,
+      !inGame && host && p.id !== pid ? el("button", { type: "button", "aria-label": "Remove " + p.name, onclick: () => send("p/" + p.id, null) }, "×") : null));
+  }
+}
+
+function renderLobby() {
+  const link = location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+  if ($("shareLink").value !== link) $("shareLink").value = link;
+  const host = isHost(), n = sorted().filter(p => p.pub).length;
+  const t = state ? state.traitors || 3 : 3, m = state ? state.talkMin || 5 : 5;
+  for (const b of $("tSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.t === t)); b.disabled = !host; }
+  for (const b of $("mSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.m === m)); b.disabled = !host; }
+  $("startBtn").hidden = !host;
+  $("startBtn").disabled = n < MIN;
+  const cap = maxTraitors(n);
+  $("lobbyNote").textContent = !host ? "Waiting for " + nameOf(hostId()) + " to start the game."
+    : n < MIN ? "You need at least " + MIN + " players. With 3 Traitors it is best with 9 to 15."
+    : (t > cap ? "With " + n + " players the game will pick " + cap + " traitor" + (cap > 1 ? "s" : "") + ". " : "") + n + " players are in. Start when everyone has joined.";
+}
+
+const head = (label, title, sub) => el("div", { class: "head" }, el("p", { class: "label" }, label), title ? el("h2", null, title) : null, sub ? el("p", { class: "muted" }, sub) : null);
+const fmt = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+function renderStage() {
+  const s = state, st = $("stage"), host = isHost(), me = inRoster(pid), alive = isAlive(pid);
+  st.replaceChildren();
+  const hostBtn = (txt, fn, cls) => host ? el("button", { class: cls || "primary", type: "button", onclick: fn }, txt) : null;
+  const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + nameOf(hostId()) + " to " + txt + ".");
+  if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
+
+  if (s.phase === "reveal") {
+    const seen = s.roster.filter(r => bag.seen[G() + "/" + r.id]);
+    const left = s.roster.filter(r => !bag.seen[G() + "/" + r.id]);
+    st.append(head("The game begins", "The Traitors have been chosen",
+      "There " + (s.traitorCount > 1 ? "are " + s.traitorCount + " Traitors" : "is 1 Traitor") + " among you. Tap My role and read it where nobody can see your screen."));
+    if (me) st.append(el("button", { class: "primary", type: "button", onclick: openSheet }, "See my role in private"));
+    st.append(el("p", { class: "muted center" }, seen.length + " of " + s.roster.length + " have seen their role"));
+    if (left.length) st.append(el("div", { class: "chips" }, ...left.map(r => el("span", { class: "chip" }, r.name))));
+    st.append(hostBtn("Start day 1", () => startTalk(1)) || waitHost("start day 1"));
+  }
+
+  else if (s.phase === "talk") {
+    const left = s.endsAt - Date.now();
+    st.append(head("Day " + s.day + " · Round table", null, null));
+    st.append(el("div", { class: "clock" + (left <= 0 ? " done" : ""), id: "clock" }, left <= 0 ? "Time's up" : fmt(left)));
+    st.append(el("p", { class: "muted center" }, "Talk it out in person. Who is lying? When time is up, everyone votes."));
+    if (host) st.append(el("div", { class: "row" },
+      el("button", { class: "primary grow", type: "button", onclick: openVote }, "Start the vote"),
+      el("button", { class: "ghost", type: "button", onclick: () => setState({ endsAt: Math.max(Date.now(), s.endsAt) + 60000 }) }, "+1 min")));
+    else st.append(waitHost("start the vote"));
+  }
+
+  else if (s.phase === "vote") {
+    const votes = votesIn(), mine = (bag.vote[voteKey() + pid] || {}).t;
+    const done = new Set(votes.map(v => v[0]));
+    st.append(head("Day " + s.day + " · " + (s.round > 1 ? "Revote " + (s.round - 1) : "Banishment vote"),
+      s.round > 1 ? "Tie between " + s.cands.map(nameOf).join(" and ") : "Who do you banish?",
+      s.round > 1 ? "Everyone votes again, only for the tied players." : null));
+    if (s.voters.includes(pid)) {
+      const grid = el("div", { class: "names" });
+      for (const c of s.cands) if (c !== pid) grid.append(el("button", { type: "button", class: mine === c ? "on" : "", "data-name": nameOf(c), onclick: () => castVote(c) }, nameOf(c)));
+      st.append(grid);
+      st.append(el("p", { class: "muted center" }, mine ? "You voted for " + nameOf(mine) + ". You can change it until everyone has voted." : "Votes stay hidden until everyone has voted."));
+    } else if (me) st.append(el("p", { class: "muted center" }, "You are out, so you can't vote."));
+    st.append(el("p", { class: "label center" }, votes.length + " of " + s.voters.length + " have voted"));
+    const waiting = s.voters.filter(v => !done.has(v));
+    if (waiting.length) st.append(el("div", { class: "chips" }, ...waiting.map(v => el("span", { class: "chip" }, "Waiting: " + nameOf(v)))));
+    if (host && votes.length) st.append(el("button", { class: "small ghost", type: "button", onclick: closeVote }, "Close the vote now (" + votes.length + " votes)"));
+  }
+
+  else if (s.phase === "banished") {
+    const last = (s.rounds || [])[s.rounds.length - 1];
+    const r = roleOf(s.out), oc = r ? outcome() : null;
+    st.append(head("Day " + s.day + " · The Round Table has spoken", null, null));
+    st.append(el("p", { class: "big" }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
+    if (s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
+    if (r) st.append(el("div", { class: "verdict " + (r === "traitor" ? "t" : "f") },
+      el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful")));
+    else st.append(el("div", { class: "verdict" }, el("p", { class: "muted" },
+      s.out === pid ? "Your role is being revealed to everyone." : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + ", keep this page open.")));
+    if (last) st.append(voteDetails(last));
+    if (host) {
+      if (r) st.append(oc ? el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "over", winner: oc }) }, "See who won")
+        : el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Night falls"));
+      else st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Go to night without the reveal"));
+    } else st.append(waitHost("continue"));
+  }
+
+  else if (s.phase === "night") {
+    st.append(head("Night " + s.day, "Night falls", null));
+    if (me && alive && isTraitor()) {
+      const mates = aliveMates();
+      const mine = pickOf(pid);
+      st.append(el("p", { class: "muted center" }, "Choose a Faithful to murder. Every Traitor still in the game must pick the same person."));
+      const grid = el("div", { class: "names" });
+      for (const id of s.alive) {
+        if (myRole.mates.includes(id)) continue;
+        const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
+        grid.append(el("button", { type: "button", class: mine === id ? "on" : "", "data-name": nameOf(id), onclick: () => pickVictim(id) },
+          nameOf(id), el("small", null, by.length ? "picked by " + by.join(", ") : "victim?")));
+      }
+      st.append(grid);
+      st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open the Traitors' chat"));
+    } else if (me && alive) {
+      st.append(el("p", { class: "muted center" }, "The Traitors are choosing their victim. Keep looking at your phone so nobody can tell who is who."));
+      const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
+      const grid = el("div", { class: "names" });
+      for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
+        onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
+      st.append(el("p", { class: "label center" }, "Who do you suspect most? Only you see this."), grid);
+      st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open my notes"));
+    } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
+    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "morning", victim: null, log: s.log.concat([{ day: s.day, kind: "murder", who: null }]) }) }, "Skip tonight's murder"));
+  }
+
+  else if (s.phase === "morning") {
+    const oc = outcome();
+    st.append(head("Morning", null, null));
+    if (s.victim) {
+      st.append(el("p", { class: "big" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
+      st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, nameOf(s.victim) + " was"), el("p", { class: "display big" }, "Faithful")));
+    } else st.append(el("p", { class: "big" }, "Nobody was murdered"));
+    st.append(oc ? hostBtn("See who won", () => setState({ phase: "over", winner: oc })) || waitHost("continue")
+      : hostBtn("Start day " + (s.day + 1), () => startTalk(s.day + 1)) || waitHost("start day " + (s.day + 1)));
+  }
+
+  else if (s.phase === "over") {
+    const fw = s.winner === "faithful";
+    st.append(el("div", { class: "verdict " + (fw ? "f" : "t") },
+      el("p", { class: "label" }, "Game over"), el("p", { class: "display big" }, fw ? "The Faithful win" : "The Traitors win"),
+      el("p", { class: "muted" }, fw ? "Every Traitor has been banished." : "The Traitors now match the Faithful left at the table.")));
+    const tl = el("ul", { class: "tally" });
+    for (const r of s.roster) {
+      const role = roleOf(r.id);
+      tl.append(el("li", null, el("span", null, r.name), el("span", { class: role === "traitor" ? "tag-t" : role ? "tag-f" : "muted" }, role ? (role === "traitor" ? "Traitor" : "Faithful") : "…")));
+    }
+    st.append(el("p", { class: "label" }, "Everyone's role"), tl);
+    const msgs = chatList();
+    if (gkKey) {
+      st.append(el("p", { class: "label" }, "The Traitors' chat, now open to all"));
+      st.append(chatNode(msgs));
+    }
+    st.append(hostBtn("New game with the same players", () => setState({ phase: "lobby", gid: null, roster: null, alive: [], log: [], out: null, victim: null, winner: null })) || waitHost("start a new game"));
+  }
+}
+
+function voteDetails(rec) {
+  const box = el("div", { class: "stack" });
+  const tl = el("ul", { class: "tally" });
+  Object.entries(rec.tally).sort((a, b) => b[1] - a[1]).forEach(([id, n]) => tl.append(el("li", null, el("span", null, nameOf(id)), el("b", null, n + (n === 1 ? " vote" : " votes")))));
+  box.append(el("p", { class: "label" }, "Final count"), tl,
+    el("p", { class: "muted", style: "font-size:.88rem" }, Object.entries(rec.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t)).join(" · ")));
+  return box;
+}
+
+function renderJournal() {
+  const log = state.log || [];
+  const show = log.filter((l, i) => !(i === log.length - 1 && ((state.phase === "banished" && l.kind === "banish") || (state.phase === "morning" && l.kind === "murder"))) || state.phase === "over");
+  $("journalWrap").hidden = !show.length;
+  const ul = $("journal"); ul.replaceChildren();
+  for (const l of show.slice().reverse()) {
+    if (l.kind === "banish") {
+      const r = roleOf(l.who);
+      const li = el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Banished"),
+        el("span", { class: "what" }, nameOf(l.who), " ", r ? el("span", { class: r === "traitor" ? "tag-t" : "tag-f" }, r === "traitor" ? "Traitor" : "Faithful") : null));
+      for (const rd of l.rounds || []) li.append(el("span", { class: "votes" }, (rd.round > 1 ? "Revote: " : "Vote: ") + Object.entries(rd.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t)).join(", ")));
+      if (l.fate) li.append(el("span", { class: "votes" }, "Fate broke the tie."));
+      ul.append(li);
+    } else {
+      ul.append(el("li", null, el("span", { class: "label" }, "Night " + l.day + " · Murder"),
+        el("span", { class: "what" }, l.who ? nameOf(l.who) : "Nobody", " ", l.who ? el("span", { class: "tag-f" }, "Faithful") : null)));
+    }
+  }
+}
+
+function chatList() {
+  const pre = G() + "/";
+  return Object.keys(chatDec).filter(k => k.startsWith(pre)).map(k => chatDec[k]).sort((a, b) => a.ts - b.ts);
+}
+function chatNode(msgs, ul) {
+  ul = ul || el("ul", { class: "chat" });
+  ul.replaceChildren();
+  if (!msgs.length) ul.append(el("li", { class: "empty" }, "No messages yet."));
+  for (const m of msgs) ul.append(el("li", { class: m.from === pid ? "me" : "" },
+    el("span", { class: "from" }, m.from === pid ? "You" : nameOf(m.from)),
+    el("span", null, m.text),
+    el("span", { class: "when" }, new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))));
+  return ul;
+}
+
+function openSheet() {
+  sheetOpen = true;
+  if (state && state.gid && inRoster(pid)) sendOnce("seen/" + state.gid + "/" + pid, { s: 1 });
+  try { $("notes").value = store.get("notes:" + room + ":" + G()) || ""; } catch {}
+  render();
+  const c = $("chat"); c.scrollTop = c.scrollHeight;
+}
+function renderSheet() {
+  const show = sheetOpen && state && state.phase !== "lobby" && inRoster(pid);
+  $("sheet").hidden = !show;
+  if (!show) return;
+  const card = $("roleCard"); card.replaceChildren();
+  const tr = isTraitor();
+  if (!myRole) {
+    card.append(el("div", { class: "rolecard" },
+      el("p", { class: "label" }, "Your role"),
+      el("p", { class: "muted" }, roleErr ? "This phone can't open your role. Roles are locked to the phone you joined with. Use that phone, or ask the host to start a new game." : "Your role is on its way…")));
+  } else {
+    const out = !isAlive(pid);
+    card.append(el("div", { class: "rolecard " + (tr ? "t" : "f") },
+      el("p", { class: "label" }, "You are"),
+      el("p", { class: "display" }, tr ? "Traitor" : "Faithful"),
+      el("p", { class: "muted" }, out ? "You are out of the game. Keep your lips sealed."
+        : tr ? "Blend in. Vote with the group. Each night you and your fellow Traitors murder one Faithful."
+        : "Find the Traitors. Watch who lies, who hesitates, who votes together.")));
+  }
+  const mw = $("matesWrap");
+  mw.hidden = !tr; mw.replaceChildren();
+  if (tr) {
+    const others = myRole.mates.filter(m => m !== pid);
+    mw.append(el("span", { class: "label" }, "Your fellow Traitors"));
+    if (!unlocked()) mw.append(el("p", { class: "muted" }, "You will meet your fellow Traitors on the first night."));
+    else if (!others.length) mw.append(el("p", { class: "muted" }, "You are the only Traitor."));
+    else mw.append(el("div", { class: "chips", style: "justify-content:flex-start" }, ...others.map(m => el("span", { class: "chip" }, nameOf(m) + (isAlive(m) ? "" : " (out)")))));
+  }
+  $("chatWrap").hidden = !(tr && unlocked());
+  if (tr && unlocked()) {
+    const c = $("chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
+    chatNode(chatList(), c);
+    if (atEnd) c.scrollTop = c.scrollHeight;
+    $("chatInput").disabled = !isAlive(pid) || state.phase === "over";
+    $("chatSend").disabled = !isAlive(pid) || state.phase === "over";
+    if (!isAlive(pid)) $("chatInput").placeholder = "You are out. You can read but not write.";
+  }
+  $("notesWrap").hidden = !(myRole && !tr);
+}
+
+/* ---------- wiring ---------- */
+$("joinForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = clip($("nameInput").value, 16);
+  if (!n || !myKeys) return;
+  myName = n; store.set("name", n);
+  if (!room) {
+    room = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join("");
+    try { history.replaceState(null, "", location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "")); } catch {}
+  }
+  homeErr = ""; wantJoin = true;
+  connect();
+  if (ready) join();
+  render();
+});
+$("codeBtn").addEventListener("click", () => {
+  const c = cleanRoom($("codeInput").value);
+  if (c.length < 3) return;
+  location.search = "?room=" + c + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+});
+$("leaveBtn").addEventListener("click", leave);
+$("copyBtn").addEventListener("click", async () => {
+  const inp = $("shareLink");
+  try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); try { document.execCommand("copy"); } catch {} }
+  $("copyBtn").textContent = "Copied";
+  setTimeout(() => { $("copyBtn").textContent = "Copy"; }, 1500);
+});
+$("tSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && isHost() && state.phase === "lobby") setState({ traitors: +b.dataset.t }); });
+$("mSeg").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b && isHost() && state.phase === "lobby") setState({ talkMin: +b.dataset.m }); });
+$("startBtn").addEventListener("click", startGame);
+$("roleBtn").addEventListener("click", openSheet);
+$("sheetClose").addEventListener("click", () => { sheetOpen = false; render(); });
+$("chatForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = clip($("chatInput").value, 300);
+  if (!t) return;
+  $("chatInput").value = "";
+  sendChat(t);
+});
+$("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G(), $("notes").value));
+
+setInterval(() => {
+  const c = document.getElementById("clock");
+  if (!c || !state || state.phase !== "talk") return;
+  const left = state.endsAt - Date.now();
+  c.textContent = left <= 0 ? "Time's up" : fmt(left);
+  c.className = "clock" + (left <= 0 ? " done" : "");
+}, 500);
+
+if (!window.crypto || !crypto.subtle) {
+  homeErr = "This browser can't run the game's encryption. Open the link in Chrome or Safari over https.";
+  render();
+} else {
+  loadKeys().then(() => {
+    if (room) {
+      try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
+      connect();
+      if (myName && store.get("in:" + room)) { wantJoin = true; joined = true; }
+    }
+    refresh();
+  }).catch(() => { homeErr = "This browser blocked the game's encryption keys. Try a normal (not private) window."; render(); });
+}
+render();
+})();
+</script>
+</body>
+</html>
