@@ -170,6 +170,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
   <section id="home" class="stack" hidden>
     <p class="label">Party game · 4 to 15 players</p>
     <h1>Traitors<br><em>Night</em></h1>
+    <p class="label" id="ownerNote" style="color:var(--brass)" hidden></p>
     <p class="muted" id="homeLead">Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.</p>
     <form id="joinForm" class="stack" autocomplete="off">
       <label class="label" for="nameInput">Your name</label>
@@ -334,6 +335,37 @@ async function loadKeys() {
   myKeys = { priv: kp.privateKey, pub: pubOnly(pub) };
 }
 
+/* ---------- permanent host ---------- */
+// Only the phone holding the matching private key (opened once with the host link) can sign as host.
+const OWNER_PUB = { kty: "EC", crv: "P-256", x: "B660ct-q4ZeGJF1Ss96Tw8jRHJsCLOhai4TyMyOWHEI", y: "-teU4DVoO24aY8EZtDwVW2jhcVWiNE-D6eAtTzWxGW0" };
+const ECDSA = { name: "ECDSA", namedCurve: "P-256" }, ECDSA_SIGN = { name: "ECDSA", hash: "SHA-256" };
+let ownerKey = null, ownerPub = null, ownSig = null, ownerNote = "";
+const ownerOk = {};
+const ownMsg = (r, id) => enc8.encode("traitorsnight-host:" + r + ":" + id);
+async function loadOwner() {
+  ownerPub = await subtle.importKey("jwk", OWNER_PUB, ECDSA, false, ["verify"]);
+  const m = location.hash.match(/^#owner=([A-Za-z0-9_-]{43})$/);
+  if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} }
+  const d = m ? m[1] : store.get("owner");
+  if (!d) return;
+  try {
+    const k = await subtle.importKey("jwk", Object.assign({}, OWNER_PUB, { d }), ECDSA, false, ["sign"]);
+    const t = enc8.encode("check");
+    if (!await subtle.verify(ECDSA_SIGN, ownerPub, await subtle.sign(ECDSA_SIGN, k, t), t)) throw new Error("mismatch");
+    ownerKey = k; store.set("owner", d);
+    if (m) ownerNote = "This phone is now the host of every game.";
+  } catch { if (m) homeErr = "That host link is not valid."; }
+}
+async function prepareOwnSig() {
+  if (!ownerKey || !room) return;
+  ownSig = b64(await subtle.sign(ECDSA_SIGN, ownerKey, ownMsg(room, pid)));
+  if (joined && client) announce();
+}
+function ownerPid() {
+  for (const [id, p] of players) if (p.own && ownerOk[id + "|" + p.own]) return id;
+  return null;
+}
+
 /* ---------- identity + room ---------- */
 const params = new URLSearchParams(location.search);
 const BROKER = params.get("broker") || "wss://broker.emqx.io:8084/mqtt";
@@ -362,6 +394,8 @@ function nameOf(id) {
 }
 function hostId() {
   if (!state) return null;
+  const o = ownerPid();
+  if (o) return o;
   if (players.has(state.host)) return state.host;
   const s = sorted();
   return s.length ? s[0].id : null;
@@ -405,6 +439,7 @@ function announce() {
   let t = Number(store.get("t:" + room));
   if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
   const me = { name: myName, t, pub: myKeys.pub };
+  if (ownSig) me.own = ownSig;
   players.set(pid, me);
   send("p/" + pid, me);
 }
@@ -418,7 +453,8 @@ function onPlayer(id, data) {
   const name = clip(data.name, 16), t = Number(data.t);
   if (!name || !isFinite(t)) return;
   const pub = data.pub && typeof data.pub.x === "string" && typeof data.pub.y === "string" ? pubOnly(data.pub) : null;
-  players.set(id, { name, t, pub });
+  const own = typeof data.own === "string" && data.own.length < 200 ? data.own : null;
+  players.set(id, { name, t, pub, own });
 }
 const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "banished", "night", "morning", "over"];
 function onState(s, fromCache) {
@@ -448,6 +484,10 @@ async function refresh() {
   autoActions();
 }
 async function derive() {
+  if (ownerPub) for (const [id, p] of players) {
+    const k = id + "|" + p.own;
+    if (p.own && !(k in ownerOk)) { try { ownerOk[k] = await subtle.verify(ECDSA_SIGN, ownerPub, unb64(p.own), ownMsg(room, id)); } catch { ownerOk[k] = false; } }
+  }
   const g = G();
   if (!g) return;
   if (!myRole || myRole.gid !== g) {
@@ -799,6 +839,8 @@ function renderHome() {
   const inp = $("nameInput");
   if (!inp.value && myName && document.activeElement !== inp) inp.value = myName;
   $("homeErr").hidden = !homeErr; $("homeErr").textContent = homeErr;
+  $("ownerNote").hidden = !ownerKey;
+  $("ownerNote").textContent = ownerNote || "You host every game you join on this phone.";
 }
 
 function renderPlayers(inGame) {
@@ -1167,6 +1209,7 @@ $("joinForm").addEventListener("submit", e => {
     try { history.replaceState(null, "", location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "")); } catch {}
   }
   homeErr = ""; wantJoin = true;
+  prepareOwnSig();
   connect();
   if (ready) join();
   render();
@@ -1215,7 +1258,7 @@ if (!window.crypto || !crypto.subtle) {
   homeErr = "This browser can't run the game's encryption. Open the link in Chrome or Safari over https.";
   render();
 } else {
-  loadKeys().then(() => {
+  loadKeys().then(loadOwner).then(prepareOwnSig).then(() => {
     if (room) {
       try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
       connect();
