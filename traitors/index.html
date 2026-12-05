@@ -170,6 +170,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 @media (prefers-reduced-motion: reduce) { .pop, .beat, .count { animation: none; } .bars li i { transition: none; } }
 
 /* private role sheet */
+.vface { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--surface-2); font-weight: 800; box-shadow: 0 0 0 2px var(--brass); }
+.clock.sm { font-size: clamp(2rem, 11vw, 2.8rem); }
+.when-line { text-align: center; font-weight: 700; color: var(--brass); }
+.letter { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, #000 72%, transparent); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.letter .paper { width: min(100%, 440px); background: #efe4cc; color: #2a1f14; border-radius: 6px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px #000a; font-family: Georgia, "Times New Roman", serif; }
+.letter .paper h2 { font-family: var(--display); margin: 0; color: #6e1414; text-align: center; }
+.letter .paper p { margin: 0; line-height: 1.5; }
+.letter .seal { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto; background: radial-gradient(circle at 35% 35%, #c33, #6e1010); box-shadow: 0 2px 6px #0008; }
+.letter .paper button { font-family: inherit; }
+.letter .sign { text-align: right; font-style: italic; }
+.phrases { display: flex; flex-wrap: wrap; gap: 6px; }
+.phrases button { min-height: 36px; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; }
+.banner { border-radius: var(--r); padding: 12px 14px; background: color-mix(in srgb, var(--brass) 16%, var(--surface)); text-align: center; font-weight: 700; }
+.alerts code { user-select: all; font-size: 0.95rem; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; word-break: break-all; }
 .sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto;
   padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
@@ -217,7 +231,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
         <li><b>The game secretly picks the Traitors.</b> Everyone else is Faithful. Only you can see your role.</li>
         <li><b>Each day starts with a mission</b>: a real-life challenge for a small team. Traitors on the team can secretly sabotage it. A won mission grows the prize pot and gives one team member a shield for the night.</li>
         <li><b>Then the round table:</b> you argue it out in person, then everyone votes. Most votes is banished and their role is shown. A tie means a revote between the tied players.</li>
-        <li><b>Each night</b> the Traitors meet in their secret chat and must all pick the same Faithful to murder.</li>
+        <li><b>Each night</b> the Traitors meet in their secret chat and have hours to agree on one Faithful to murder. The victim gets a letter.</li>
+        <li><b>When two Traitors are found</b>, the last Traitor may, for one night only, secretly try to recruit a Faithful instead of murdering.</li>
         <li><b>Faithful win</b> when every Traitor is banished. <b>Traitors win</b> when there are as many of them as Faithful left.</li>
       </ol>
     </div>
@@ -228,10 +243,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <div><span class="label">Room</span><br><span class="code" id="roomCode"></span></div>
       <div class="row">
         <span class="muted" style="font-size:.85rem"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></span>
+        <button class="small ghost" id="bellBtn" type="button" aria-label="Alerts">Alerts</button>
         <button class="small primary" id="roleBtn" type="button" hidden>My role</button>
         <button class="small ghost" id="leaveBtn" type="button">Leave</button>
       </div>
     </div>
+
+    <div class="panel stack alerts" id="alerts" hidden></div>
 
     <div class="tiles" id="players" aria-label="Players"></div>
 
@@ -245,6 +263,14 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
         </div>
       </div>
       <div class="stack">
+        <span class="label">How long is the game?</span>
+        <div class="seg" id="pSeg" style="grid-template-columns:repeat(2,1fr)">
+          <button type="button" data-p="3d" aria-pressed="false">Over 3 days</button>
+          <button type="button" data-p="eve" aria-pressed="false">One evening</button>
+        </div>
+        <p class="muted" id="paceNote" style="font-size:.88rem"></p>
+      </div>
+      <div class="stack">
         <span class="label">Traitors</span>
         <div class="seg" id="tSeg" style="grid-template-columns:repeat(3,1fr)">
           <button type="button" data-t="1" aria-pressed="false">1</button>
@@ -253,7 +279,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
         </div>
       </div>
       <div class="stack">
-        <span class="label">Talking time before each vote</span>
+        <span class="label">Round table time before each vote</span>
         <div class="seg" id="mSeg" style="grid-template-columns:repeat(4,1fr)">
           <button type="button" data-m="2" aria-pressed="false">2 min</button>
           <button type="button" data-m="5" aria-pressed="false">5 min</button>
@@ -294,6 +320,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <span class="label">Traitors' chat</span>
       <ul class="chat" id="chat" aria-live="polite"></ul>
       <div id="quickWrap" class="stack" hidden></div>
+      <div id="phraseWrap" class="phrases"></div>
       <form id="chatForm" class="row" autocomplete="off">
         <input id="chatInput" class="grow" type="text" maxlength="300" placeholder="Message your fellow traitors">
         <button class="primary" id="chatSend" type="submit">Send</button>
@@ -305,6 +332,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     </div>
   </div>
 </div>
+
+<div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
 
 <script src="mqtt.min.js"></script>
 <script>
@@ -401,14 +430,20 @@ let room = cleanRoom(params.get("room"));
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
 let myName = clip(store.get("name"), 16);
 const MAX = 15;
+// tscale shortens every timer (only used for testing); ntfy can point at another ntfy server
+const SCALE = Math.max(0.0002, Number(params.get("tscale")) || 1);
+const NTFY = (params.get("ntfy") || "https://ntfy.sh").replace(/\/+$/, "");
+let myTopic = store.get("nt");
+if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); store.set("nt", myTopic); }
 
 let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = "";
 let state = null;
 const players = new Map();
-const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, msum: {} };
+const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, msum: {}, offer: {}, ans: {}, welcome: {} };
 let myRole = null, roleErr = false, gkKey = null, gkFor = null, pickH = null;
 const verified = {}, pickDec = {}, chatDec = {}, sent = new Set(), acted = new Set();
-let chatLoadedFor = null, sheetOpen = false;
+let chatLoadedFor = null, sheetOpen = false, alertsOpen = false;
+let myOffer = null, offerTried = {}, ansDone = {};
 
 const base = () => "traitorsnight/v1/" + room + "/";
 const sorted = () => [...players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
@@ -515,7 +550,7 @@ function sendOnce(sub, obj) { if (sent.has(sub)) return; sent.add(sub); send(sub
 function announce() {
   let t = Number(store.get("t:" + room));
   if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
-  const me = { name: myName, t, pub: myKeys.pub, av: myAv };
+  const me = { name: myName, t, pub: myKeys.pub, av: myAv, nt: myTopic };
   if (ownSig) me.own = ownSig;
   players.set(pid, me);
   send("p/" + pid, me);
@@ -532,7 +567,8 @@ function onPlayer(id, data) {
   const pub = data.pub && typeof data.pub.x === "string" && typeof data.pub.y === "string" ? pubOnly(data.pub) : null;
   const own = typeof data.own === "string" && data.own.length < 200 ? data.own : null;
   const av = Number(data.av) >= 1 && Number(data.av) <= AV_N ? Number(data.av) : null;
-  players.set(id, { name, t, pub, own, av });
+  const nt = typeof data.nt === "string" && /^tn-[a-z0-9]{12,30}$/.test(data.nt) ? data.nt : null;
+  players.set(id, { name, t, pub, own, av, nt });
 }
 const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "banished", "night", "morning", "over"];
 function onState(s, fromCache) {
@@ -540,11 +576,12 @@ function onState(s, fromCache) {
   if (state && !(s.v > state.v || (s.v === state.v && s.by < state.by))) return;
   s.log = Array.isArray(s.log) ? s.log.slice(-80) : [];
   s.alive = Array.isArray(s.alive) ? s.alive : [];
+  const prev = state;
   state = s;
-  if (!fromCache) store.set("state:" + room, JSON.stringify(s));
+  if (!fromCache) { store.set("state:" + room, JSON.stringify(s)); localAlert(prev, s); }
 }
 function setState(patch) {
-  if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), fast: null }, patch);
+  if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), jump: null }, patch);
   state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8) });
   store.set("state:" + room, JSON.stringify(state));
   send("state", state);
@@ -588,7 +625,9 @@ async function derive() {
   for (const k in bag.reveal) {
     if (!k.startsWith(g + "/") || verified[k]) continue;
     const id = k.slice(g.length + 1), r = bag.reveal[k];
-    if (r && state.commits && state.commits[id] && (r.role === "traitor" || r.role === "faithful") && await sha(r.role + ":" + r.salt) === state.commits[id]) verified[k] = r.role;
+    if (!r || (r.role !== "traitor" && r.role !== "faithful")) continue;
+    const h = await sha(r.role + ":" + r.salt);
+    if ((state.commits && state.commits[id] === h) || (state.commits2 && state.commits2[id] === h)) verified[k] = r.role;
   }
   if (gkKey && gkFor === g) {
     if (chatLoadedFor !== g) {
@@ -598,7 +637,10 @@ async function derive() {
     let changed = false;
     for (const k in bag.chat) {
       if (!k.startsWith(g + "/") || chatDec[k]) continue;
-      try { const m = JSON.parse(await unseal(gkKey, bag.chat[k])); chatDec[k] = { from: String(m.from), text: clip(m.text, 300), ts: Number(m.ts) || 0 }; changed = true; } catch {}
+      try {
+        const m = JSON.parse(await unseal(gkKey, bag.chat[k])); chatDec[k] = { from: String(m.from), text: clip(m.text, 300), ts: Number(m.ts) || 0 }; changed = true;
+        if (m.from !== pid && Date.now() - chatDec[k].ts < 120000 && isTraitor()) ping("Traitors Night", "New private message");
+      } catch {}
     }
     if (changed && isTraitor()) {
       const mine = {}; for (const k in chatDec) if (k.startsWith(g + "/")) mine[k] = chatDec[k];
@@ -610,19 +652,140 @@ async function derive() {
       try { const m = JSON.parse(await unseal(gkKey, bag.pick[k])); pickDec[k] = { raw: bag.pick[k], pid: String(m.pid), target: String(m.target) }; } catch {}
     }
   }
+  // recruitment letter: every phone tries to open it, only the chosen Faithful can
+  if (myKeys) for (const k in bag.offer) {
+    if (!k.startsWith(g + "/") || offerTried[k]) continue;
+    offerTried[k] = true;
+    const o = bag.offer[k];
+    try {
+      const m = JSON.parse(await unseal(await aesFor(myKeys.priv, pubOnly(o.epk)), o.box));
+      if (!isTraitor() || (myRole && myRole.recruited)) myOffer = { key: k, day: Number(k.slice(g.length + 1)), ak: String(m.ak) };
+    } catch {}
+  }
+  if (myOffer && myOffer.key.startsWith(g + "/") && store.get("ans:" + room + ":" + myOffer.key) === "yes" && bag.welcome[myOffer.key] && !isTraitor()) {
+    try {
+      const w = JSON.parse(await unseal(await importGk(myOffer.ak), bag.welcome[myOffer.key]));
+      myRole = { gid: g, role: "traitor", salt: String(w.salt), gk: String(w.gk), mates: Array.isArray(w.mates) ? w.mates : [pid], recruited: true };
+      store.set("role:" + room + ":" + g, JSON.stringify(myRole));
+      gkFor = null; again = true;
+      ping("Traitors Night", "You are now a Traitor.");
+    } catch {}
+  }
+  if (isTraitor()) {
+    const mine = myOfferSent();
+    if (mine && bag.ans[mine.key] && !ansDone[mine.key]) {
+      try { const a = JSON.parse(await unseal(await importGk(mine.ak), bag.ans[mine.key])); ansDone[mine.key] = { yes: a.yes === true }; } catch {}
+    }
+  }
+}
+
+/* ---------- pacing ---------- */
+// minutes for every timer; "3d" spreads the game over three days, "eve" fits one evening
+const PACE = {
+  "3d": { talk: [30, 60, 90, 120], talkDef: 60, vote: 30, night: 360, gap: 60, mission: 120, mres: 10, roles: 60, noreveal: 30, pause: 5 },
+  eve: { talk: [2, 5, 10, 15], talkDef: 5, vote: 5, night: 4, gap: 1, mission: 15, mres: 1, roles: 5, noreveal: 3, pause: 0.5 }
+};
+const paceOf = s => (s && s.pace === "eve" ? "eve" : "3d");
+const P = () => PACE[paceOf(state)];
+const mins = m => m * 60000 * SCALE;
+const after = m => Date.now() + mins(m);
+const EXPLAIN = 30000;
+// in the 3-day game, a new day never starts in the middle of the night
+function dayStartAt(t) {
+  if (paceOf(state) !== "3d" || SCALE !== 1) return t;
+  const d = new Date(t), h = d.getHours();
+  if (h >= 23) { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime(); }
+  if (h < 9) { d.setHours(9, 0, 0, 0); return d.getTime(); }
+  return t;
+}
+function clockAt(t) {
+  const d = new Date(t), hm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString([], { weekday: "long" }) + " " + hm;
+}
+
+/* ---------- alerts ---------- */
+const roomLink = () => location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+function ntfyPost(topic, title, message, at) {
+  const body = { topic, title, message, click: roomLink(), tags: ["crossed_swords"] };
+  if (at && at - Date.now() > 20000) body.delay = String(Math.floor(at / 1000));
+  try { return fetch(NTFY + "/", { method: "POST", body: JSON.stringify(body) }).then(r => r.ok).catch(() => false); } catch { return Promise.resolve(false); }
+}
+// push alerts reach phones even when the page is closed; they never say who the Traitors are
+function notify(ids, title, message, at) {
+  for (const id of new Set(ids)) { const p = players.get(id); if (p && p.nt) ntfyPost(p.nt, title, message, at); }
+}
+const everyone = () => (state && state.roster ? state.roster.map(r => r.id) : sorted().map(p => p.id));
+const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mission: "A new mission has started.", talk: "The round table is open.", vote: "Voting is open.",
+  banished: "All votes are in.", night: "Night falls.", morning: "Morning in the castle.", over: "Game over." };
+function ping(title, body) {
+  try { navigator.vibrate && navigator.vibrate(120); } catch {}
+  if (!document.hidden) return;
+  try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body, tag: "tn-" + room + "-" + rid(3) }); } catch {}
+}
+function localAlert(prev, s) {
+  if (!prev || !joined || (prev.phase === s.phase && prev.round === s.round && prev.day === s.day)) return;
+  if (PHASE_TXT[s.phase]) ping("Traitors Night", PHASE_TXT[s.phase]);
 }
 
 /* ---------- automatic steps ---------- */
+// any phone that is open moves the game on when a timer runs out; the host's phone goes first, others wait a moment
+function due(key, fn, now) {
+  if (acted.has(key)) return;
+  acted.add(key);
+  const v = state.v, wait = now || isHost() ? 150 : 2500 + rnd(4500);
+  setTimeout(() => {
+    if (state && state.v === v) { try { fn(); } catch (e) { console.warn(e); } }
+    else acted.delete(key);
+  }, wait);
+}
 function autoActions() {
   if (!state || !state.gid || !joined) return;
-  const g = state.gid;
-  const banishedMe = (state.log || []).some(l => l.kind === "banish" && l.who === pid) || (state.phase === "banished" && state.out === pid);
-  if (myRole && myRole.gid === g && (banishedMe || state.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
-  if (state.phase === "over" && isTraitor()) sendOnce("gk/" + g, { gk: myRole.gk });
-  if (state.phase === "vote" && isHost() && votesIn().length >= state.voters.length && state.voters.length) closeVote();
-  if (state.phase === "night" && isTraitor() && isAlive(pid)) { const v = consensus(); if (v) commitMurder(v); }
-  if (state.phase === "mission" && isTraitor() && isAlive(pid)) tallyCards();
-  if (state.phase === "mission" && isHost()) finishMission();
+  const g = state.gid, s = state, now = Date.now();
+  const banishedMe = (s.log || []).some(l => l.kind === "banish" && l.who === pid) || (s.phase === "banished" && s.out === pid);
+  if (myRole && myRole.gid === g && (banishedMe || s.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
+  if (s.phase === "over" && isTraitor()) sendOnce("gk/" + g, { gk: myRole.gk });
+  if (s.phase === "mission" && isTraitor() && isAlive(pid)) tallyCards();
+  if (!connected || !ready) return;
+  const tag = g + ":" + s.day + ":" + s.phase + ":" + (s.round || 0) + ":";
+  if (s.phase === "reveal") {
+    if (s.roster.every(r => bag.seen[g + "/" + r.id]) || now >= (s.phaseAt || 0) + mins(P().roles)) due(tag + "go", () => startDay(1));
+  } else if (s.phase === "mission") {
+    const m = s.mission;
+    if (bag.msum[g + "/" + s.day] && m.won != null) due(tag + "fin", finishMission);
+    else if (s.mEnds && now >= s.mEnds) due(tag + "skip", () => startTalk(s.day));
+  } else if (s.phase === "mresult") {
+    if (now >= (s.phaseAt || 0) + mins(P().mres)) due(tag + "go", () => startTalk(s.day));
+  } else if (s.phase === "talk") {
+    if (now >= s.endsAt) due(tag + "go", openVote);
+  } else if (s.phase === "vote") {
+    const n = votesIn().length;
+    if ((n && n >= s.voters.length) || (s.voteEnds && now >= s.voteEnds)) due(tag + "close", closeVote);
+  } else if (s.phase === "banished") {
+    const q = seqInfo();
+    if (!q.done) return;
+    if (!s.out) return due(tag + "revote", revote);
+    if (roleOf(s.out)) { const oc = outcome(); if (now >= nightAt(q)) due(tag + "next", () => (oc ? endGame(oc) : startNight())); }
+    else if (now >= q.endAt + mins(P().noreveal)) due(tag + "next", () => startNight());
+  } else if (s.phase === "night") {
+    if (isTraitor() && isAlive(pid)) nightAuto(now);
+  } else if (s.phase === "morning") {
+    const q = seqInfo();
+    if (!q.done) return;
+    const oc = outcome();
+    if (oc) due(tag + "over", () => endGame(oc));
+    else if (now >= nextDayAt(q)) due(tag + "day", () => startDay(s.day + 1));
+  }
+}
+const nextDayAt = q => dayStartAt(q.endAt + mins(P().gap));
+// after a role is revealed everyone gets a few minutes to take it in before night falls
+const roleSeenAt = {};
+function nightAt(q) {
+  if (!(q.key in roleSeenAt)) roleSeenAt[q.key] = Math.max(Date.now(), q.endAt);
+  return roleSeenAt[q.key] + mins(P().pause);
+}
+function endGame(oc) {
+  setState({ phase: "over", winner: oc });
+  notify(everyone(), "Game over", oc === "faithful" ? "The Faithful win! Open the app to see every role." : "The Traitors win! Open the app to see every role.");
 }
 
 /* ---------- lobby ---------- */
@@ -633,7 +796,7 @@ function join() {
   homeErr = ""; joined = true;
   store.set("in:" + room, "1");
   announce();
-  if (!state) setState({ phase: "lobby", host: pid, traitors: 3, talkMin: 5, gid: null, log: [], alive: [] });
+  if (!state) setState({ phase: "lobby", host: pid, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
   refresh();
 }
 function leave() {
@@ -669,7 +832,9 @@ async function startGame() {
     }
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
     setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
-      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, host: hostId() });
+      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, host: hostId(),
+      commits2: null, recruitUsed: false, recruitNight: null, tied: null });
+    notify(list.map(p => p.id), "The game has begun", "The Traitors have been chosen. Open the app and read your role where nobody can see your screen.");
   } finally { acted.delete("start"); }
 }
 
@@ -734,7 +899,9 @@ function startMission(day) {
   if (!pool.length) pool = MISSIONS.map((m, i) => i);
   const i = pool[rnd(pool.length)];
   const team = shuffle(state.alive).slice(0, Math.min(teamSize(state.alive.length), state.alive.length));
-  setState({ phase: "mission", day, mission: { i, team, worth: 1000, won: null }, usedM: used.concat([i]), shield: null, out: null, victim: null });
+  const mEnds = after(P().mission);
+  setState({ phase: "mission", day, mission: { i, team, worth: 1000, won: null }, usedM: used.concat([i]), shield: null, out: null, victim: null, mEnds });
+  notify(state.roster.map(r => r.id), "Day " + day + ": mission", (MISSIONS[i] || ["A mission"])[0] + ". Team: " + team.map(nameOf).join(", ") + ". Play it before " + clockAt(mEnds) + ".");
 }
 const cardKey = id => G() + "/" + state.day + "/" + id;
 let cardMsg = "";
@@ -757,6 +924,7 @@ async function tallyCards() {
   sendOnce("msum/" + G() + "/" + state.day, { k });
 }
 function finishMission() {
+  if (state.phase !== "mission") return;
   const m = state.mission, sum = bag.msum[G() + "/" + state.day];
   const key = "mdone:" + G() + ":" + state.day;
   if (!sum || m.won == null || acted.has(key)) return;
@@ -772,10 +940,19 @@ const potText = n => (n || 0).toLocaleString("en-US") + " gold";
 
 /* ---------- day ---------- */
 function startTalk(day) {
-  setState({ phase: "talk", day, endsAt: Date.now() + (state.talkMin || 5) * 60000, out: null, victim: null });
+  const endsAt = after(state.talkMin || P().talkDef);
+  setState({ phase: "talk", day, endsAt, out: null, victim: null, tied: null });
+  notify(everyone(), "The round table is open", "Talk it out. The vote opens at " + clockAt(endsAt) + ".");
 }
 function openVote() {
-  setState({ phase: "vote", round: 1, cands: state.alive.slice(), voters: state.alive.slice(), rounds: [] });
+  const voteEnds = after(P().vote);
+  setState({ phase: "vote", round: 1, cands: state.alive.slice(), voters: state.alive.slice(), rounds: [], voteEnds, tied: null });
+  notify(state.alive, "Time to vote", "Vote before " + clockAt(voteEnds) + ". Your vote stays secret until everyone has voted.");
+}
+function revote() {
+  const voteEnds = after(P().vote);
+  setState({ phase: "vote", round: state.round + 1, cands: state.tied, voteEnds });
+  notify(state.voters, "Revote", "It's a tie. Vote again before " + clockAt(voteEnds) + ", only for " + state.tied.map(nameOf).join(" or ") + ".");
 }
 const voteKey = () => G() + "/" + state.day + "-" + state.round + "/";
 function votesIn() {
@@ -791,11 +968,15 @@ function castVote(target) {
   send("vote/" + voteKey() + pid, { t: target });
 }
 function closeVote() {
+  if (state.phase !== "vote") return;
   const key = "close:" + G() + ":" + state.day + ":" + state.round;
   if (acted.has(key)) return;
-  const votes = votesIn();
-  if (!votes.length) return;
   acted.add(key);
+  const votes = votesIn();
+  if (!votes.length && state.round === 1) {
+    // nobody voted before the deadline: nobody leaves today
+    return startNight({ log: state.log.concat([{ day: state.day, kind: "banish", who: null, rounds: [] }]) });
+  }
   const tally = {}; for (const c of state.cands) tally[c] = 0;
   const vmap = {}; for (const [v, t] of votes) { tally[t]++; vmap[v] = t; }
   const max = Math.max(...Object.values(tally));
@@ -803,17 +984,22 @@ function closeVote() {
   const rounds = (state.rounds || []).concat([{ round: state.round, votes: vmap, tally }]);
   if (tied.length === 1 || state.round >= 3) {
     const out = tied.length === 1 ? tied[0] : tied[rnd(tied.length)];
-    setState({ phase: "banished", out, fate: tied.length > 1, rounds,
+    setState({ phase: "banished", out, tied: null, fate: tied.length > 1, rounds,
       alive: state.alive.filter(x => x !== out),
       log: state.log.concat([{ day: state.day, kind: "banish", who: out, rounds, fate: tied.length > 1 }]) });
+    const q = seqInfo();
+    notify(everyone().filter(x => x !== out), "All votes are in", "The votes are being revealed one by one. Open the app.");
+    notify([out], "All votes are in", "The votes are being revealed one by one. Open the app and keep it open: your role is revealed from your phone.");
+    if (q) notify([out], "You have been banished", "Open the app now so your role can be revealed to everyone.", q.endAt);
   } else {
-    setState({ phase: "vote", round: state.round + 1, cands: tied, rounds });
+    setState({ phase: "banished", out: null, tied, rounds, fate: false });
+    notify(everyone(), "All votes are in", "The votes are being revealed one by one. Open the app.");
   }
 }
 function outcome() {
   let tOut = 0;
   for (const l of state.log) {
-    if (l.kind !== "banish") continue;
+    if (l.kind !== "banish" || !l.who) continue;
     const r = roleOf(l.who);
     if (!r) return null;
     if (r === "traitor") tOut++;
@@ -838,7 +1024,7 @@ function consensus() {
   const v = picks[0];
   return v && picks.every(p => p === v) && isAlive(v) && !myRole.mates.includes(v) && v !== state.shield ? v : null;
 }
-let pending = { key: "", id: null };
+let pending = { key: "", id: null }, nightMode = "kill";
 const nightKey = () => G() + ":" + (state ? state.day : 0);
 const pendingId = () => (pending.key === nightKey() ? pending.id : null);
 function setPending(id) { pending = { key: nightKey(), id }; render(); }
@@ -877,50 +1063,131 @@ async function pickVictim(target) {
   if (!isTraitor() || !isAlive(pid) || state.phase !== "night" || !gkKey || !pickH) return;
   send("pick/" + G() + "/" + state.day + "/" + pickH, await seal(gkKey, JSON.stringify({ pid, target, ts: Date.now() })));
 }
-function commitMurder(victim) {
-  const key = "murder:" + G() + ":" + state.day;
+// two Traitors found and one left: tonight only, the last Traitor may recruit instead of murdering
+function recruitTonight() {
+  if (!state) return false;
+  let tOut = 0;
+  for (const l of state.log) if (l.kind === "banish" && l.who && roleOf(l.who) === "traitor") tOut++;
+  return !state.recruitUsed && (state.traitorCount || 0) >= 3 && tOut === 2 && (state.traitorCount || 0) - tOut === 1;
+}
+function startNight(extra) {
+  const rec = recruitTonight(), nightEnds = after(P().night);
+  setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, recruitNight: rec ? state.day : null }, extra || {}));
+  notify(everyone(), "Night falls", (rec ? "Two Traitors have been found. Tonight only, the last Traitor may recruit a Faithful instead of murdering. " : "")
+    + "The Traitors have until " + clockAt(nightEnds) + " to decide.");
+  notify(everyone(), "The night is over", "Open the app to see who came down to breakfast.", nightEnds);
+}
+function plurality() {
+  const cnt = {};
+  for (const m of aliveMates()) { const t = pickOf(m); if (t && isAlive(t) && !myRole.mates.includes(t) && t !== state.shield) cnt[t] = (cnt[t] || 0) + 1; }
+  const ids = Object.keys(cnt);
+  if (!ids.length) return null;
+  const max = Math.max(...Object.values(cnt));
+  return ids.filter(i => cnt[i] === max).sort((x, y) => fnv(nightKey() + x) - fnv(nightKey() + y))[0];
+}
+function nightAuto(now) {
+  const s = state, tag = G() + ":" + s.day + ":night:", mine = myOfferSent();
+  if (mine && mine.day === s.day) {
+    if (ansDone[mine.key]) return finishRecruit(mine, ansDone[mine.key].yes);
+    if (now >= s.nightEnds) due(tag + "end", () => endNight(null), true);
+    return;
+  }
+  if (paceOf(s) === "eve") { const v = consensus(); if (v) return commitMurder(v); }
+  if (now >= s.nightEnds) due(tag + "end", () => commitMurder(plurality()), true);
+}
+function commitMurder(victim) { endNight(victim || null); }
+function endNight(victim, patch) {
+  if (state.phase !== "night") return;
+  const key = "murder:" + nightKey();
   if (acted.has(key)) return;
   acted.add(key);
-  setState({ phase: "morning", victim, alive: state.alive.filter(x => x !== victim),
-    log: state.log.concat([{ day: state.day, kind: "murder", who: victim }]) });
+  setState(Object.assign({ phase: "morning", victim, alive: victim ? state.alive.filter(x => x !== victim) : state.alive,
+    log: state.log.concat([{ day: state.day, kind: "murder", who: victim }]) }, patch || {}));
+  if (victim) {
+    notify(everyone().filter(x => x !== victim), "The Traitors have killed somebody", "Somebody was murdered in the night. Open the app to find out who.");
+    notify([victim], "The Traitors have killed somebody", "A sealed letter is waiting for you. Open the app.");
+  } else notify(everyone(), "Morning in the castle", "The night is over. Open the app to see who came down to breakfast.");
+}
+const myOfferSent = () => { try { const o = JSON.parse(store.get("offer:" + room + ":" + G()) || "null"); return o && o.key ? o : null; } catch { return null; } };
+async function sendOffer(target) {
+  const s = state, p = players.get(target);
+  if (!isTraitor() || !isAlive(pid) || s.phase !== "night" || s.recruitNight !== s.day || s.recruitUsed || !p || !p.pub) return;
+  if (acted.has("offer:" + G())) return;
+  acted.add("offer:" + G());
+  const eph = await subtle.generateKey(ECDH, true, ["deriveKey"]);
+  const epk = pubOnly(await subtle.exportKey("jwk", eph.publicKey));
+  const ak = randB64(32), key = G() + "/" + s.day;
+  store.set("offer:" + room + ":" + G(), JSON.stringify({ key, day: s.day, target, ak }));
+  send("offer/" + key, { epk, box: await seal(await aesFor(eph.privateKey, p.pub), JSON.stringify({ ak, n: rid(8) }).padEnd(200, " ")) });
+  setState({ recruitUsed: true });
+  notify([target], "A sealed letter", "A letter is waiting for you tonight. Open the app where nobody can see your screen.");
+}
+async function answerOffer(yes) {
+  if (!myOffer || state.phase !== "night" || state.day !== myOffer.day || store.get("ans:" + room + ":" + myOffer.key)) return;
+  store.set("ans:" + room + ":" + myOffer.key, yes ? "yes" : "no");
+  send("ans/" + myOffer.key, await seal(await importGk(myOffer.ak), JSON.stringify({ yes, n: rid(6) }).padEnd(80, " ")));
+  if (yes) openSheet(); else render();
+}
+async function finishRecruit(mine, yes) {
+  const key = "recruit:" + mine.key;
+  if (acted.has(key) || state.phase !== "night") return;
+  acted.add(key);
+  let patch = null;
+  if (yes) {
+    const salt = randB64(16), mates = myRole.mates.concat([mine.target]);
+    send("welcome/" + mine.key, await seal(await importGk(mine.ak), JSON.stringify({ gk: myRole.gk, mates, salt }).padEnd(700, " ")));
+    myRole = Object.assign({}, myRole, { mates });
+    store.set("role:" + room + ":" + G(), JSON.stringify(myRole));
+    // a new commitment for every player alive, so nobody can tell which one is real
+    const c2 = Object.assign({}, state.commits2 || {});
+    for (const id of state.alive) c2[id] = await sha("x:" + randB64(16));
+    c2[mine.target] = await sha("traitor:" + salt);
+    patch = { traitorCount: (state.traitorCount || 0) + 1, commits2: c2 };
+  }
+  endNight(null, patch);
 }
 async function sendChat(text) {
-  if (!isTraitor() || !gkKey || !unlocked()) return;
-  send("chat/" + G() + "/" + rid(10), await seal(gkKey, JSON.stringify({ from: pid, text, ts: Date.now() })));
+  if (!isTraitor() || !gkKey || !unlocked() || !isAlive(pid)) return;
+  send("chat/" + G() + "/" + rid(10), await seal(gkKey, JSON.stringify({ from: pid, text: clip(text, 300), ts: Date.now() })));
+  const k = "chatping:" + Math.floor(Date.now() / 120000);
+  if (!acted.has(k)) { acted.add(k); notify(aliveMates().filter(m => m !== pid), "Traitors Night", "You have a new private message."); }
 }
 
 /* ---------- reveal sequences ---------- */
 function fnv(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const seqStart = {}, buzzed = {};
+const buzzed = {};
+// sequences run on the shared clock, so a phone opened late lands on the same step as everyone else
 function seqInfo() {
   const s = state;
   if (!s || (s.phase !== "banished" && s.phase !== "morning")) return null;
-  const key = G() + ":" + s.phase + ":" + s.day + ":" + (s.phase === "banished" ? s.out : s.victim || "none");
-  const steps = [], extra = {};
+  const key = G() + ":" + s.phase + ":" + s.day + ":" + (s.round || 0) + ":" + (s.phase === "banished" ? s.out || "tie" : s.victim || "none");
+  const steps = [], extra = {}, d = ms => ms * SCALE;
   if (s.phase === "banished") {
     const rec = (s.rounds || [])[(s.rounds || []).length - 1] || { votes: {}, tally: {} };
     extra.rec = rec;
     extra.order = Object.keys(rec.votes).sort((a, b) => fnv(key + a) - fnv(key + b));
-    for (let n = 5; n >= 1; n--) steps.push({ k: "count", n, d: 1000 });
-    extra.order.forEach((v, i) => steps.push({ k: "votes", n: i + 1, d: 1900 }));
-    steps.push({ k: "drum", d: 3000 }, { k: "name", d: 2800 });
-    for (let n = 3; n >= 1; n--) steps.push({ k: "rcount", n, d: 1000 });
+    for (let n = 5; n >= 1; n--) steps.push({ k: "count", n, d: d(1000) });
+    extra.order.forEach((v, i) => steps.push({ k: "votes", n: i + 1, v, d: d(EXPLAIN) }));
+    if (s.out) {
+      steps.push({ k: "drum", d: d(3000) }, { k: "name", d: d(2800) });
+      for (let n = 3; n >= 1; n--) steps.push({ k: "rcount", n, d: d(1000) });
+    } else steps.push({ k: "tie", d: d(8000) });
   } else {
     extra.order = s.alive.slice().sort((a, b) => fnv(key + a) - fnv(key + b));
-    steps.push({ k: "intro", d: 3200 });
-    extra.order.forEach((id, i) => steps.push({ k: "arrive", n: i + 1, d: 1400 }));
-    for (let n = 3; n >= 1; n--) steps.push({ k: "count", n, d: 1100 });
+    steps.push({ k: "intro", d: d(3200) });
+    extra.order.forEach((id, i) => steps.push({ k: "arrive", n: i + 1, d: d(1400) }));
+    for (let n = 3; n >= 1; n--) steps.push({ k: "count", n, d: d(1100) });
   }
   steps.push({ k: "end", d: Infinity });
-  const total = steps.reduce((a, x) => a + (isFinite(x.d) ? x.d : 0), 0);
-  if (!(key in seqStart)) {
-    const age = s.phaseAt ? Date.now() - s.phaseAt : 0;
-    seqStart[key] = age > total + 8000 ? -1e15 : Date.now();
-  }
-  let t = s.fast === key ? 1e15 : Date.now() - seqStart[key], i = 0;
-  while (i < steps.length - 1 && t >= steps[i].d) { t -= steps[i].d; i++; }
-  return Object.assign({ key, step: steps[i], done: steps[i].k === "end", sig: key + ":" + i }, extra);
+  let i = 0, start = s.phaseAt || Date.now();
+  if (s.jump && s.jump.key === key) { i = Math.min(Math.max(0, s.jump.i | 0), steps.length - 1); start = Number(s.jump.at) || start; }
+  let t = Date.now() - start;
+  while (i < steps.length - 1 && t >= steps[i].d) { t -= steps[i].d; start += steps[i].d; i++; }
+  let endAt = start;
+  for (let j = i; j < steps.length - 1; j++) endAt += steps[j].d;
+  return Object.assign({ key, i, last: steps.length - 1, step: steps[i], done: steps[i].k === "end", sig: key + ":" + i, stepEnd: start + steps[i].d, endAt }, extra);
 }
+const jumpTo = (q, i) => setState({ jump: { key: q.key, i, at: Date.now() } });
 function buzz(key) {
   if (buzzed[key]) return;
   buzzed[key] = true;
@@ -932,7 +1199,7 @@ function render() {
   const inRoom = !!room && joined;
   $("home").hidden = inRoom;
   $("roomView").hidden = !inRoom;
-  if (!inRoom) { $("sheet").hidden = true; return renderHome(); }
+  if (!inRoom) { $("sheet").hidden = true; $("letter").hidden = true; return renderHome(); }
 
   $("roomCode").textContent = room;
   $("connDot").className = "dot" + (connected ? "" : " off");
@@ -945,7 +1212,9 @@ function render() {
   $("lobby").hidden = inGame;
   $("game").hidden = !inGame;
   if (!inGame) renderLobby(); else { renderStage(); renderJournal(); }
+  renderAlerts();
   renderSheet();
+  renderLetter();
 }
 
 function renderHome() {
@@ -988,11 +1257,17 @@ function renderLobby() {
   const link = location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
   if ($("shareLink").value !== link) $("shareLink").value = link;
   const host = isHost(), n = sorted().filter(p => p.pub).length;
-  const t = state ? state.traitors || 3 : 3, m = state ? state.talkMin || 5 : 5;
+  const pace = paceOf(state), PC = PACE[pace];
+  const t = state ? state.traitors || 3 : 3, m = (state && state.talkMin) || PC.talkDef;
   for (const b of $("tSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.t === t)); b.disabled = !host; }
-  for (const b of $("mSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.m === m)); b.disabled = !host; }
+  for (const b of $("pSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.p === pace)); b.disabled = !host; }
+  $("paceNote").textContent = pace === "3d"
+    ? "Round table " + m + " min, then 30 min to vote, and each vote is shown with 30 seconds to explain it. The Traitors get 6 hours every night. That is about 2 round tables a day, so the game ends within 3 days, sooner if the Traitors are caught. Days never start between 23:00 and 9:00."
+    : "Short timers for one evening together: " + m + " min round tables, 5 min to vote, 4 min nights.";
+  [...$("mSeg").children].forEach((b, i) => { b.dataset.m = PC.talk[i]; b.textContent = PC.talk[i] + " min"; b.setAttribute("aria-pressed", String(PC.talk[i] === m)); b.disabled = !host; });
   const x = !(state && state.missions === false) ? "on" : "off";
   for (const b of $("xSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.x === x)); b.disabled = !host; }
+  if (!store.get("alertsSeen")) { alertsOpen = true; store.set("alertsSeen", "1"); }
   $("startBtn").hidden = !host;
   $("startBtn").disabled = n < MIN;
   const cap = maxTraitors(n);
@@ -1002,7 +1277,12 @@ function renderLobby() {
 }
 
 const head = (label, title, sub) => el("div", { class: "head" }, el("p", { class: "label" }, label), title ? el("h2", null, title) : null, sub ? el("p", { class: "muted" }, sub) : null);
-const fmt = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const fmt = ms => {
+  ms = Math.max(0, ms); const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(s % 60).padStart(2, "0");
+};
+const timer = (until, cls, done) => el("div", { class: "clock" + (cls ? " " + cls : "") + (until - Date.now() <= 0 ? " done" : ""), "data-until": String(until), "data-done": done || "Time's up" },
+  until - Date.now() <= 0 ? done || "Time's up" : fmt(until - Date.now()));
 
 function renderStage() {
   const s = state, st = $("stage"), host = isHost(), me = inRoster(pid), alive = isAlive(pid);
@@ -1010,8 +1290,10 @@ function renderStage() {
   const hostBtn = (txt, fn, cls) => host ? el("button", { class: cls || "primary", type: "button", onclick: fn }, txt) : null;
   const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + nameOf(hostId()) + " to " + txt + ".");
   if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
-
+  const autoNote = txt => el("p", { class: "when-line" }, txt);
   if (s.phase === "reveal") {
+
+
     const seen = s.roster.filter(r => bag.seen[G() + "/" + r.id]);
     const left = s.roster.filter(r => !bag.seen[G() + "/" + r.id]);
     st.append(head("The game begins", "The Traitors have been chosen",
@@ -1019,7 +1301,8 @@ function renderStage() {
     if (me) st.append(el("button", { class: "primary", type: "button", onclick: openSheet }, "See my role in private"));
     st.append(el("p", { class: "muted center" }, seen.length + " of " + s.roster.length + " have seen their role"));
     if (left.length) st.append(el("div", { class: "chips" }, ...left.map(r => el("span", { class: "chip" }, r.name))));
-    st.append(hostBtn("Start day 1", () => startDay(1)) || waitHost("start day 1"));
+    st.append(autoNote("Day 1 starts when everyone has seen their role, or at " + clockAt((s.phaseAt || 0) + mins(P().roles)) + "."));
+    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startDay(1) }, "Start day 1 now"));
   }
 
   else if (s.phase === "mission") {
@@ -1041,14 +1324,15 @@ function renderStage() {
       }
     }
     st.append(el("p", { class: "label center" }, played.length + " of " + m.team.length + " secret cards played"));
-    if (host) {
-      st.append(el("p", { class: "label center" }, "Host: how did the challenge go?"));
+    if (host || (onTeam && alive)) {
+      st.append(el("p", { class: "label center" }, host ? "Host: how did the challenge go?" : "How did the challenge go?"));
       st.append(el("div", { class: "row" },
-        el("button", { class: "grow" + (m.won === true ? " on" : ""), type: "button", onclick: () => setState({ mission: Object.assign({}, m, { won: true }) }) }, "Team won"),
-        el("button", { class: "grow" + (m.won === false ? " on" : ""), type: "button", onclick: () => setState({ mission: Object.assign({}, m, { won: false }) }) }, "Team lost")));
-      if (m.won != null && played.length === m.team.length) st.append(el("p", { class: "muted center" }, "Counting the cards…"));
-      st.append(el("button", { class: "small ghost", type: "button", onclick: () => startTalk(s.day) }, "Skip the mission"));
-    } else st.append(el("p", { class: "muted center" }, m.won == null ? "The host records the result when the challenge is over." : "The host says the team " + (m.won ? "won" : "lost") + " the challenge. Counting the cards…"));
+        el("button", { class: "grow" + (m.won === true ? " on" : ""), type: "button", onclick: () => setState({ mission: Object.assign({}, state.mission, { won: true }) }) }, "Team won"),
+        el("button", { class: "grow" + (m.won === false ? " on" : ""), type: "button", onclick: () => setState({ mission: Object.assign({}, state.mission, { won: false }) }) }, "Team lost")));
+    }
+    if (m.won != null) st.append(el("p", { class: "muted center" }, "The team " + (m.won ? "won" : "lost") + " the challenge. " + (played.length === m.team.length ? "Counting the cards…" : "Waiting for every secret card…")));
+    if (s.mEnds) st.append(autoNote("If the mission isn't finished by " + clockAt(s.mEnds) + ", the round table opens without it."));
+    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startTalk(s.day) }, "Skip the mission"));
   }
 
   else if (s.phase === "mresult") {
@@ -1061,18 +1345,17 @@ function renderStage() {
         : m.won ? "Every card was Help." : "The team lost the challenge. Every card was Help.")));
     st.append(el("p", { class: "big" }, "Pot: " + potText(s.pot)));
     if (s.shield) st.append(el("p", { class: "muted center" }, (s.shield === pid ? "You get" : nameOf(s.shield) + " gets") + " a shield. The Traitors can't murder " + (s.shield === pid ? "you" : nameOf(s.shield)) + " tonight."));
-    st.append(hostBtn("Go to the round table", () => startTalk(s.day)) || waitHost("open the round table"));
+    st.append(autoNote("The round table opens at " + clockAt((s.phaseAt || 0) + mins(P().mres)) + "."));
+    if (host) st.append(el("button", { class: "primary", type: "button", onclick: () => startTalk(s.day) }, "Open the round table now"));
   }
 
   else if (s.phase === "talk") {
-    const left = s.endsAt - Date.now();
     st.append(head("Day " + s.day + " · Round table" + (s.missions === false ? "" : " · Pot " + potText(s.pot)), null, null));
-    st.append(el("div", { class: "clock" + (left <= 0 ? " done" : ""), id: "clock" }, left <= 0 ? "Time's up" : fmt(left)));
-    st.append(el("p", { class: "muted center" }, "Talk it out in person. Who is lying? When time is up, everyone votes."));
+    st.append(timer(s.endsAt, "", "Time's up"));
+    st.append(el("p", { class: "muted center" }, "Talk it out. Who is lying? The vote opens by itself at " + clockAt(s.endsAt) + "."));
     if (host) st.append(el("div", { class: "row" },
-      el("button", { class: "primary grow", type: "button", onclick: openVote }, "Start the vote"),
-      el("button", { class: "ghost", type: "button", onclick: () => setState({ endsAt: Math.max(Date.now(), s.endsAt) + 60000 }) }, "+1 min")));
-    else st.append(waitHost("start the vote"));
+      el("button", { class: "primary grow", type: "button", onclick: openVote }, "Start the vote now"),
+      el("button", { class: "ghost", type: "button", onclick: () => setState({ endsAt: Math.max(Date.now(), s.endsAt) + mins(paceOf(s) === "3d" ? 10 : 1) }) }, paceOf(s) === "3d" ? "+10 min" : "+1 min")));
   }
 
   else if (s.phase === "vote") {
@@ -1081,85 +1364,134 @@ function renderStage() {
     st.append(head("Day " + s.day + " · " + (s.round > 1 ? "Revote " + (s.round - 1) : "Banishment vote"),
       s.round > 1 ? "Tie between " + s.cands.map(nameOf).join(" and ") : "Who do you banish?",
       s.round > 1 ? "Everyone votes again, only for the tied players." : null));
+    if (s.voteEnds) st.append(timer(s.voteEnds, "sm", "Closing"));
     if (s.voters.includes(pid)) {
       const grid = el("div", { class: "names" });
       for (const c of s.cands) if (c !== pid) grid.append(el("button", { type: "button", class: mine === c ? "on" : "", "data-name": nameOf(c), onclick: () => castVote(c) }, face(c), nameOf(c)));
       st.append(grid);
-      st.append(el("p", { class: "muted center" }, mine ? "You voted for " + nameOf(mine) + ". You can change it until everyone has voted." : "Votes stay hidden until everyone has voted."));
+      st.append(el("p", { class: "muted center" }, mine ? "Your secret vote: " + nameOf(mine) + ". You can change it until everyone has voted." : "Your vote stays secret. Nobody sees any vote until everyone has voted."));
     } else if (me) st.append(el("p", { class: "muted center" }, "You are out, so you can't vote."));
     st.append(el("p", { class: "label center" }, votes.length + " of " + s.voters.length + " have voted"));
     const waiting = s.voters.filter(v => !done.has(v));
     if (waiting.length) st.append(el("div", { class: "chips" }, ...waiting.map(v => el("span", { class: "chip" }, "Waiting: " + nameOf(v)))));
+    if (s.voteEnds) st.append(autoNote("The vote closes when everyone has voted, or at " + clockAt(s.voteEnds) + "."));
     if (host && votes.length) st.append(el("button", { class: "small ghost", type: "button", onclick: closeVote }, "Close the vote now (" + votes.length + " votes)"));
   }
 
   else if (s.phase === "banished") {
     const q = seqInfo(), k = q.step.k, rec = q.rec;
-    const r = roleOf(s.out), oc = r ? outcome() : null;
-    st.append(head("Day " + s.day + " · The Round Table", null, null));
+    const r = s.out ? roleOf(s.out) : null, oc = r ? outcome() : null;
+    st.append(head("Day " + s.day + " · The Round Table" + (s.round > 1 ? " · Revote " + (s.round - 1) : ""), null, null));
     const ties = (s.rounds || []).slice(0, -1);
     if (ties.length) st.append(el("p", { class: "muted center" }, ties.map(t => "Round " + t.round + " tied: " + Object.keys(t.tally).filter(c => t.tally[c] === Math.max(...Object.values(t.tally))).map(nameOf).join(" and ")).join(" · ")));
+    const shownN = k === "count" ? 0 : k === "votes" ? q.step.n - 1 : q.order.length;
     if (k === "count") {
-      st.append(el("p", { class: "big beat" }, "The votes are in"));
+      st.append(el("p", { class: "big beat" }, "Everyone has voted"));
       st.append(el("div", { class: "count", key: q.sig }, String(q.step.n)));
-      st.append(el("p", { class: "muted center" }, "One by one, every vote will be revealed."));
-    } else {
-      const shown = k === "votes" ? q.order.slice(0, q.step.n) : q.order;
+      st.append(el("p", { class: "muted center" }, "One by one, every vote is revealed. Each player gets 30 seconds to explain their choice."));
+    }
+    if (k === "votes") {
+      const v = q.step.v, t = rec.votes[v];
+      st.append(el("div", { class: "verdict pop", key: q.sig },
+        el("p", { class: "label" }, "Vote " + q.step.n + " of " + q.order.length),
+        el("div", { class: "row", style: "justify-content:center;gap:14px" }, face(v, "vface"), el("span", { class: "big" }, "→"), face(t, "vface")),
+        el("p", { class: "display big" }, (v === pid ? "You" : nameOf(v)) + " voted for " + (t === pid ? "you" : nameOf(t)))));
+      st.append(el("p", { class: "muted center" }, v === pid ? "Explain your choice to everyone." : nameOf(v) + ", explain your choice."));
+      st.append(timer(q.stepEnd, "sm", "Next…"));
+      if (host || v === pid) st.append(el("button", { class: "ghost", type: "button", onclick: () => jumpTo(q, q.i + 1) }, v === pid ? "I'm done, next vote" : "Next vote"));
+    }
+    if (k !== "count") {
+      const shown = q.order.slice(0, shownN);
       const counts = {}; for (const c of Object.keys(rec.tally)) counts[c] = 0;
       for (const v of shown) counts[rec.votes[v]] = (counts[rec.votes[v]] || 0) + 1;
       const max = Math.max(1, ...Object.values(counts));
-      if (k === "votes" || k === "drum") {
+      if (shown.length && (k === "votes" || k === "drum" || k === "tie")) {
         const bl = el("ul", { class: "ballots" });
-        shown.forEach((v, i) => bl.append(el("li", { class: (i === shown.length - 1 && k === "votes" ? "pop new" : "") },
-          el("span", null, v === pid ? "You voted" : nameOf(v) + " votes"), el("span", { class: "vt" }, rec.votes[v] === pid ? "You" : nameOf(rec.votes[v])))));
+        shown.forEach(v => bl.append(el("li", null, el("span", null, v === pid ? "You voted" : nameOf(v) + " votes"), el("span", { class: "vt" }, rec.votes[v] === pid ? "You" : nameOf(rec.votes[v])))));
         st.append(el("p", { class: "label" }, "Votes revealed: " + shown.length + " of " + q.order.length), bl);
       }
       const bars = el("ul", { class: "bars" });
       Object.entries(counts).filter(([c, n]) => n > 0 || (s.rounds.length > 1)).sort((a, b) => b[1] - a[1]).forEach(([c, n]) =>
         bars.append(el("li", null, el("i", { style: "width:" + Math.round(n / max * 100) + "%" }), el("span", null, nameOf(c)), el("b", null, String(n)))));
-      st.append(el("p", { class: "label" }, "Count"), bars);
+      if (shown.length) st.append(el("p", { class: "label" }, "Count"), bars);
+      if (k === "tie") {
+        st.append(el("div", { class: "verdict pop" }, el("p", { class: "display big" }, "It's a tie"),
+          el("p", { class: "muted" }, s.tied.map(nameOf).join(" and ") + " have the most votes. Everyone votes again, only for them.")));
+      }
       if (k === "drum") st.append(el("p", { class: "big beat" }, "The player leaving the castle is…"));
       if (k === "name" || k === "rcount" || k === "end") st.append(bigFace(s.out, k === "end"), el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
-      if (k === "name" && s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
+      if ((k === "name" || k === "end") && s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
       if (k === "rcount") {
         st.append(el("p", { class: "muted center" }, s.out === pid ? "Tell them who you really are…" : nameOf(s.out) + ", tell us who you really are…"));
         st.append(el("div", { class: "count red", key: q.sig }, String(q.step.n)));
       }
-      if (k === "end") {
-        if (s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
-        if (r) { buzz(q.key); st.append(el("div", { class: "verdict pop " + (r === "traitor" ? "t" : "f") },
-          el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful"))); }
-        else st.append(el("div", { class: "verdict" }, el("p", { class: "muted beat" },
-          s.out === pid ? "Your role is being revealed to everyone." : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + ", keep this page open.")));
+      if (k === "end" && s.out) {
+        if (r) {
+          buzz(q.key); st.append(el("div", { class: "verdict pop " + (r === "traitor" ? "t" : "f") },
+            el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful")));
+          if (oc) st.append(autoNote("The game is over…"));
+          else {
+            if (recruitTonight()) st.append(el("div", { class: "banner" }, "Two Traitors have been found! Tonight, and only tonight, the last Traitor may try to recruit one of you."));
+            st.append(autoNote(outcome() === "" ? "Night falls at " + clockAt(nightAt(q)) + "." : "Night falls soon."));
+            if (host) st.append(el("button", { class: "primary", type: "button", onclick: () => startNight() }, "Night falls now"));
+          }
+        } else {
+          st.append(el("div", { class: "verdict" }, el("p", { class: "muted beat" },
+            s.out === pid ? "Your role is being revealed to everyone…" : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + " got an alert to open the app.")));
+          st.append(autoNote("If the role isn't revealed by " + clockAt(q.endAt + mins(P().noreveal)) + ", night falls without it."));
+          if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startNight() }, "Go to night without the reveal"));
+        }
       }
     }
-    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ fast: q.key }) }, "Skip the suspense"));
-    if (q.done) {
-      if (host) {
-        if (r) st.append(oc ? el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "over", winner: oc }) }, "See who won")
-          : el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Night falls"));
-        else st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Go to night without the reveal"));
-      } else st.append(waitHost("continue"));
-    }
+    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => jumpTo(q, q.last) }, "Skip the suspense"));
   }
 
   else if (s.phase === "night") {
     st.append(head("Night " + s.day, "Night falls", null));
+    const rec = s.recruitNight === s.day;
+    if (rec) st.append(el("div", { class: "banner" }, "Two Traitors have been found. Tonight, and only tonight, the last Traitor may recruit a Faithful instead of murdering. The chosen Faithful gets a secret letter and can say yes or no."));
+    if (s.nightEnds) st.append(el("p", { class: "label center" }, "The Traitors decide until " + clockAt(s.nightEnds)), timer(s.nightEnds, "sm", "Dawn…"));
     if (me && alive && isTraitor()) {
-      const mates = aliveMates(), mine = pickOf(pid), pend = pendingId();
-      st.append(el("p", { class: "muted center" }, "Choose a Faithful to murder. Every Traitor still in the game must pick the same person."));
-      if (s.shield && isAlive(s.shield)) st.append(el("p", { class: "label center" }, nameOf(s.shield) + " carries a shield tonight and can't be murdered"));
-      st.append(choicePanel());
-      const grid = el("div", { class: "names" });
-      for (const id of victims()) {
-        const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
-        grid.append(el("button", { type: "button", class: mine === id ? "on" : pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
-          face(id), nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
+      const mates = aliveMates(), mine = pickOf(pid), pend = pendingId(), sentO = myOfferSent();
+      const canRecruit = rec && mates.length === 1 && !s.recruitUsed;
+      if (sentO && sentO.day === s.day) {
+        st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "You chose to recruit"), el("p", { class: "display big" }, nameOf(sentO.target)),
+          el("p", { class: "muted" }, "Your sealed letter has been delivered. " + nameOf(sentO.target) + " doesn't know who sent it. If they say yes, they join you. If they say no, nothing changes. Either way, nobody is murdered tonight.")));
+        st.append(autoNote("Waiting for the answer until " + clockAt(s.nightEnds) + "."));
+      } else {
+        if (canRecruit) {
+          st.append(el("div", { class: "seg", style: "grid-template-columns:repeat(2,1fr)" },
+            el("button", { type: "button", "aria-pressed": String(nightMode !== "recruit"), onclick: () => { nightMode = "kill"; pending = { key: "", id: null }; render(); } }, "Murder"),
+            el("button", { type: "button", "aria-pressed": String(nightMode === "recruit"), onclick: () => { nightMode = "recruit"; pending = { key: "", id: null }; render(); } }, "Recruit")));
+        }
+        if (canRecruit && nightMode === "recruit") {
+          st.append(el("p", { class: "muted center" }, "Choose one Faithful to receive your secret offer. You can only do this once, and tonight you can't also murder."));
+          if (pend) st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "Send the offer to"), el("p", { class: "display big" }, nameOf(pend)),
+            el("div", { class: "row" },
+              el("button", { class: "primary grow", type: "button", onclick: () => { pending = { key: "", id: null }; sendOffer(pend); } }, "Send the letter"),
+              el("button", { class: "ghost", type: "button", onclick: () => setPending(null) }, "Cancel"))));
+          const grid = el("div", { class: "names" });
+          for (const id of s.alive.filter(x => !myRole.mates.includes(x))) grid.append(el("button", { type: "button", class: pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
+            face(id), nameOf(id), el("small", null, "recruit?")));
+          st.append(grid);
+        } else {
+          st.append(el("p", { class: "muted center" }, mates.length > 1 ? "Choose one Faithful to murder. Agree on the same person in your chat." : "Choose one Faithful to murder."));
+          if (s.shield && isAlive(s.shield)) st.append(el("p", { class: "label center" }, nameOf(s.shield) + " carries a shield tonight and can't be murdered"));
+          st.append(choicePanel());
+          const grid = el("div", { class: "names" });
+          for (const id of victims()) {
+            const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
+            grid.append(el("button", { type: "button", class: mine === id ? "on" : pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
+              face(id), nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
+          }
+          st.append(grid, pickStatus());
+          const v = consensus();
+          if (v) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMurder(v) }, "Murder " + nameOf(v) + " now"));
+        }
       }
-      st.append(grid, pickStatus());
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open the Traitors' chat"));
     } else if (me && alive) {
-      st.append(el("p", { class: "muted center" }, "The Traitors are choosing their victim. Keep looking at your phone so nobody can tell who is who."));
+      st.append(el("p", { class: "muted center" }, "The Traitors are choosing. Keep looking at your phone so nobody can tell who is who."));
       const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
       st.append(el("div", { class: "verdict" }, el("p", { class: "label" }, "Your top suspect"),
         sus ? el("p", { class: "display big" }, nameOf(sus)) : el("p", { class: "muted" }, "Tap a name below. Only you see this.")));
@@ -1169,7 +1501,8 @@ function renderStage() {
       st.append(grid);
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open my notes"));
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
-    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "morning", victim: null, log: s.log.concat([{ day: s.day, kind: "murder", who: null }]) }) }, "Skip tonight's murder"));
+    if (s.nightEnds && Date.now() >= s.nightEnds) st.append(autoNote("Dawn is breaking. The Traitors' decision arrives as soon as one of their phones is online."));
+    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => endNight(null) }, "Skip tonight's murder"));
     if (!(me && alive && isTraitor()) && s.shield && isAlive(s.shield)) st.append(el("p", { class: "muted center" }, nameOf(s.shield) + " carries a shield tonight."));
   }
 
@@ -1195,13 +1528,17 @@ function renderStage() {
         buzz(q.key);
         if (s.victim) {
           st.append(bigFace(s.victim, true), el("p", { class: "big pop" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
-          st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, nameOf(s.victim) + " was"), el("p", { class: "display big" }, "Faithful")));
-        } else st.append(el("p", { class: "big pop" }, "Everyone survived the night"));
+          st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, "The Traitors have killed"), el("p", { class: "display big" }, nameOf(s.victim)), el("p", { class: "muted" }, nameOf(s.victim) + " was Faithful and is out of the game.")));
+        } else st.append(el("p", { class: "big pop" }, "Nobody was murdered tonight"));
+        if (oc) st.append(autoNote("The game is over…"));
+        else {
+          const at = nextDayAt(q);
+          st.append(el("p", { class: "label center" }, "Day " + (s.day + 1) + " starts at " + clockAt(at)), timer(at, "sm", "Starting…"));
+          if (host) st.append(el("button", { class: "primary", type: "button", onclick: () => startDay(s.day + 1) }, "Start day " + (s.day + 1) + " now"));
+        }
       }
     }
-    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ fast: q.key }) }, "Skip the suspense"));
-    if (q.done) st.append(oc ? hostBtn("See who won", () => setState({ phase: "over", winner: oc })) || waitHost("continue")
-      : hostBtn("Start day " + (s.day + 1), () => startDay(s.day + 1)) || waitHost("start day " + (s.day + 1)));
+    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => jumpTo(q, q.last) }, "Skip the suspense"));
   }
 
   else if (s.phase === "over") {
@@ -1240,7 +1577,9 @@ function renderJournal() {
   $("journalWrap").hidden = !show.length;
   const ul = $("journal"); ul.replaceChildren();
   for (const l of show.slice().reverse()) {
-    if (l.kind === "banish") {
+    if (l.kind === "banish" && !l.who) {
+      ul.append(el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Round table"), el("span", { class: "what" }, "Nobody voted, so nobody was banished")));
+    } else if (l.kind === "banish") {
       const r = roleOf(l.who);
       const li = el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Banished"),
         el("span", { class: "what" }, nameOf(l.who), " ", r ? el("span", { class: r === "traitor" ? "tag-t" : "tag-f" }, r === "traitor" ? "Traitor" : "Faithful") : null));
@@ -1274,6 +1613,57 @@ function chatNode(msgs, ul) {
   return ul;
 }
 
+function renderLetter() {
+  const box = $("letter");
+  let paper = null;
+  if (state && state.gid && joined && inRoster(pid) && state.phase !== "lobby") {
+    const q = seqInfo();
+    const offerOpen = myOffer && myOffer.key.startsWith(G() + "/") && state.phase === "night" && state.day === myOffer.day && !store.get("ans:" + room + ":" + myOffer.key) && isAlive(pid);
+    const killed = state.log.some(l => l.kind === "murder" && l.who === pid) && !(state.phase === "morning" && q && !q.done);
+    if (offerOpen) paper = el("div", { class: "paper" },
+      el("div", { class: "seal" }), el("h2", null, "An offer from the Traitors"),
+      el("p", null, "Dear " + nameOf(pid) + ","),
+      el("p", null, "Two of us have been found and banished. One of us remains, hidden among you, and has chosen you."),
+      el("p", null, "Join us. Say yes and from this moment you are a Traitor: you win with the Traitors and choose the victims with them. Say no and you stay Faithful, and nothing changes."),
+      el("p", null, "You will not learn who sent this letter unless you join. Tell no one."),
+      el("p", { class: "sign" }, "— The Traitors"),
+      el("p", { class: "label center", style: "color:#6e1414" }, "Answer before " + clockAt(state.nightEnds)),
+      el("button", { class: "primary", type: "button", onclick: () => answerOffer(true) }, "Yes, I join the Traitors"),
+      el("button", { class: "ghost", type: "button", style: "color:#2a1f14", onclick: () => answerOffer(false) }, "No, I stay Faithful"));
+    else if (killed && !store.get("letter:" + room + ":" + G())) paper = el("div", { class: "paper" },
+      el("div", { class: "seal" }), el("h2", null, "By order of the Traitors"),
+      el("p", null, "Dear " + nameOf(pid) + ","),
+      el("p", null, "By order of the Traitors, you have been murdered in the night."),
+      el("p", null, "You are eliminated from the game. You may still watch, but you can no longer vote or speak at the round table. Take the castle's secrets with you."),
+      el("p", { class: "sign" }, "— The Traitors"),
+      el("button", { class: "primary", type: "button", onclick: () => { store.set("letter:" + room + ":" + G(), "1"); render(); } }, "I understand"));
+  }
+  box.hidden = !paper;
+  if (paper) { if (box.dataset.k !== paper.textContent) { box.dataset.k = paper.textContent; box.replaceChildren(paper); } }
+  else { box.dataset.k = ""; box.replaceChildren(); }
+}
+let alertMsg = "";
+function renderAlerts() {
+  const a = $("alerts");
+  a.hidden = !alertsOpen;
+  if (!alertsOpen) return;
+  a.replaceChildren();
+  const perm = window.Notification ? Notification.permission : "unsupported";
+  a.append(el("p", { class: "label" }, "Alerts when the app is closed"),
+    el("p", null, "The game runs for days. To get alerts on your phone even when this page is closed (night falls, voting opens, a letter arrives):"),
+    el("ol", { class: "rules" },
+      el("li", null, "Install the free app ", el("b", null, "ntfy"), " from the App Store or Google Play."),
+      el("li", null, "In ntfy, tap + and subscribe to this topic: ", el("code", null, myTopic)),
+      el("li", null, "Tap Send a test below. You should get it within a few seconds.")),
+    el("div", { class: "row" },
+      el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(myTopic); } catch {} alertMsg = "Topic copied."; render(); } }, "Copy topic"),
+      el("button", { class: "small", type: "button", onclick: async () => { alertMsg = "Sending…"; render(); alertMsg = (await ntfyPost(myTopic, "Traitors Night", "Alerts work. You will hear from the castle.")) ? "Test sent. Check ntfy." : "Couldn't reach ntfy. Check your connection."; render(); } }, "Send a test")),
+    perm === "default" ? el("button", { class: "small ghost", type: "button", onclick: async () => { try { await Notification.requestPermission(); } catch {} render(); } }, "Also allow alerts in this browser") : null,
+    el("p", { class: "muted", style: "font-size:.88rem" }, (perm === "granted" ? "Browser alerts are on while this page is open in the background. " : "") +
+      "Alerts never say who the Traitors are. Keep your topic to yourself."),
+    alertMsg ? el("p", { class: "when-line" }, alertMsg) : null,
+    el("button", { class: "small ghost", type: "button", onclick: () => { alertsOpen = false; render(); } }, "Close"));
+}
 function openSheet() {
   sheetOpen = true;
   if (state && state.gid && inRoster(pid)) sendOnce("seen/" + state.gid + "/" + pid, { s: 1 });
@@ -1296,8 +1686,10 @@ function renderSheet() {
     card.append(el("div", { class: "rolecard " + (tr ? "t" : "f") },
       el("p", { class: "label" }, "You are"),
       el("p", { class: "display" }, tr ? "Traitor" : "Faithful"),
-      el("p", { class: "muted" }, out ? "You are out of the game. Keep your lips sealed."
+      el("p", { class: "muted" }, out ? (state.log.some(l => l.kind === "murder" && l.who === pid) ? "By order of the Traitors you were murdered and are out of the game. Keep your lips sealed." : "You are out of the game. Keep your lips sealed.")
+        : tr && myRole.recruited ? "You accepted the Traitors' offer. You win with the Traitors now. Blend in and help choose who to murder."
         : tr ? "Blend in. Vote with the group. Each night you and your fellow Traitors murder one Faithful."
+        : myOffer && store.get("ans:" + room + ":" + myOffer.key) === "yes" ? "You said yes to the Traitors. Waiting for them to welcome you…"
         : "Find the Traitors. Watch who lies, who hesitates, who votes together.")));
   }
   const mw = $("matesWrap");
@@ -1318,6 +1710,15 @@ function renderSheet() {
       el("div", { class: "quick" }, ...victims().map(id => el("button", { type: "button", class: mine === id ? "on" : "", "data-quick": nameOf(id),
         onclick: () => confirmVictim(id, true) }, nameOf(id)))),
       pickStatus());
+  }
+  const pw = $("phraseWrap"); pw.replaceChildren();
+  if (tr && unlocked() && isAlive(pid) && state.phase !== "over") {
+    const say = t => el("button", { type: "button", onclick: () => sendChat(t) }, t);
+    const night = state.phase === "night";
+    const base = night ? ["I agree", "Not them", "Let's pick someone quiet", "Who suspects us?"]
+      : ["I agree", "Act normal", "Who suspects us?", "Don't vote for each other", "Vote with the group", "Talk tonight"];
+    pw.append(el("p", { class: "label", style: "width:100%;margin:0" }, "Tap to send"), ...base.map(say));
+    if (!night && state.phase !== "reveal") for (const id of state.alive) if (!myRole.mates.includes(id)) pw.append(say("Let's vote out " + nameOf(id)));
   }
   if (tr && unlocked()) {
     const c = $("chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
@@ -1360,6 +1761,8 @@ $("copyBtn").addEventListener("click", async () => {
   $("copyBtn").textContent = "Copied";
   setTimeout(() => { $("copyBtn").textContent = "Copy"; }, 1500);
 });
+$("pSeg").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b && isHost() && state.phase === "lobby") setState({ pace: b.dataset.p, talkMin: PACE[b.dataset.p].talkDef }); });
+$("bellBtn").addEventListener("click", () => { alertsOpen = !alertsOpen; alertMsg = ""; render(); });
 $("tSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && isHost() && state.phase === "lobby") setState({ traitors: +b.dataset.t }); });
 $("mSeg").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b && isHost() && state.phase === "lobby") setState({ talkMin: +b.dataset.m }); });
 $("xSeg").addEventListener("click", e => { const b = e.target.closest("button[data-x]"); if (b && isHost() && state.phase === "lobby") setState({ missions: b.dataset.x === "on" }); });
@@ -1377,15 +1780,14 @@ $("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G()
 
 let lastSig = "";
 setInterval(() => {
+  for (const c of document.querySelectorAll("[data-until]")) {
+    const left = Number(c.dataset.until) - Date.now();
+    c.textContent = left <= 0 ? c.dataset.done : fmt(left);
+    c.classList.toggle("done", left <= 0);
+  }
   const q = joined ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
-  if (sig !== lastSig) { lastSig = sig; if (q) render(); }
-}, 200);
-setInterval(() => {
-  const c = document.getElementById("clock");
-  if (!c || !state || state.phase !== "talk") return;
-  const left = state.endsAt - Date.now();
-  c.textContent = left <= 0 ? "Time's up" : fmt(left);
-  c.className = "clock" + (left <= 0 ? " done" : "");
+  if (sig !== lastSig) { lastSig = sig; render(); }
+  autoActions();
 }, 500);
 
 if (!window.crypto || !crypto.subtle) {
