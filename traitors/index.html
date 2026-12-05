@@ -86,15 +86,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .share { display: flex; gap: 8px; }
 .share input { font-size: 0.85rem; font-weight: 500; min-height: 44px; }
 
-.players { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.players li { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--surface-2); font-weight: 700; font-size: 0.9rem; max-width: 100%; }
-.players li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.players li small { font-weight: 800; font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
-.players li.out { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); }
-.players li.out span { text-decoration: line-through; }
-.players li small.t { color: var(--traitor); opacity: 1; }
-.players li small.f { color: var(--faithful); opacity: 1; }
-.players li button { all: unset; cursor: pointer; padding: 0 2px; font-weight: 800; opacity: 0.7; }
 
 .seg { display: grid; gap: 6px; background: var(--surface); padding: 6px; border-radius: var(--r); }
 .seg button { min-height: 42px; padding: 8px; background: transparent; font-size: 0.92rem; }
@@ -126,6 +117,33 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .tag-t { color: var(--traitor); font-weight: 800; }
 .tag-f { color: var(--faithful); font-weight: 800; }
 
+/* portraits */
+.wall { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.wtile, .pic, .bigpic { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 2px var(--brass), 0 6px 14px #0007; }
+.wtile img, .pic img, .bigpic img, .avpick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wn { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 2px 3px; font-size: 0.62rem; font-weight: 800; text-align: center; color: #fff; background: linear-gradient(transparent, #000c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.out img { filter: grayscale(1) brightness(0.5); }
+.x { position: absolute; inset: 0; pointer-events: none; }
+.x::before, .x::after { content: ""; position: absolute; left: -12%; right: -12%; top: 46%; height: 9%; min-height: 3px; background: var(--traitor); border-radius: 4px; box-shadow: 0 0 8px #000b; transform: rotate(45deg); }
+.x::after { transform: rotate(-45deg); }
+.avpick { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.avpick button { position: relative; padding: 0; min-height: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.avpick button.sel { box-shadow: 0 0 0 3px var(--brass), 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent); transform: scale(1.04); }
+.avpick button:disabled { opacity: 0.35; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 10px; }
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.tile .pic { width: 100%; }
+.tile .tn { font-weight: 800; font-size: 0.86rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile.out .tn { text-decoration: line-through; color: var(--muted); }
+.tile .tt { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.tile .tt .t { color: var(--traitor); } .tile .tt .f { color: var(--faithful); }
+.tile .rm { all: unset; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line); text-align: center; line-height: 22px; font-weight: 800; cursor: pointer; }
+.initial { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--display); font-weight: 800; font-size: 1.6rem; color: var(--brass); }
+.names button .face { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--brass); }
+.names button span.face { display: grid; place-items: center; font-size: 1.1rem; background: var(--surface); }
+.names button { min-height: 96px; gap: 4px; }
+.bigpic { width: min(62%, 220px); margin: 0 auto; }
+
 /* reveal sequences */
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes beat { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.97); } }
@@ -146,6 +164,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
 .seat { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; background: var(--surface-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat small { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.seat .sface { display: block; width: 52px; height: 52px; margin: 0 auto 6px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--brass); }
+.seat span.sface { display: grid; place-items: center; font-size: 1.3rem; }
 .seat.empty { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pop, .beat, .count { animation: none; } .bars li i { transition: none; } }
 
@@ -171,6 +191,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 <div class="wrap">
 
   <section id="home" class="stack" hidden>
+    <div class="wall" id="wall" aria-label="The players"></div>
     <p class="label">Party game · 4 to 15 players</p>
     <h1>Traitors<br><em>Night</em></h1>
     <p class="label" id="ownerNote" style="color:var(--brass)" hidden></p>
@@ -178,6 +199,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     <form id="joinForm" class="stack" autocomplete="off">
       <label class="label" for="nameInput">Your name</label>
       <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
+      <span class="label">Choose your portrait</span>
+      <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
       <button class="primary" id="joinBtn" type="submit">Create a room</button>
       <p class="err" id="homeErr" hidden></p>
     </form>
@@ -210,7 +233,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       </div>
     </div>
 
-    <ul class="players" id="players" aria-label="Players"></ul>
+    <div class="tiles" id="players" aria-label="Players"></div>
 
     <div id="lobby" class="stack" hidden>
       <h2>Gathering at the castle</h2>
@@ -411,6 +434,54 @@ const roleOf = id => verified[G() + "/" + id] || null;
 const isTraitor = () => !!(myRole && myRole.gid === G() && myRole.role === "traitor");
 const unlocked = () => !!(state && (state.nights || 0) >= 1);
 
+/* ---------- portraits ---------- */
+const AV_N = 15;
+const avUrl = n => "avatars/a" + String(n).padStart(2, "0") + ".jpg";
+let myAv = Number(store.get("av")) || null;
+if (!(myAv >= 1 && myAv <= AV_N)) myAv = null;
+function avOf(id) {
+  const r = state && state.roster && state.roster.find(x => x.id === id);
+  if (r && r.av) return r.av;
+  const p = players.get(id);
+  return (p && p.av) || null;
+}
+function takenBy(n) { for (const [id, p] of players) if (id !== pid && p.av === n) return id; return null; }
+function face(id, cls) {
+  const n = avOf(id);
+  return n ? el("img", { class: cls || "face", src: avUrl(n), alt: "" }) : el("span", { class: (cls || "face") + " initial" }, nameOf(id).slice(0, 1).toUpperCase());
+}
+function bigFace(id, crossed) {
+  return el("div", { class: "bigpic pop" + (crossed ? " out" : "") }, face(id, ""), crossed ? el("i", { class: "x" }) : null);
+}
+// what happened to a player in the current game, hidden while a reveal is still playing
+function fate(id) {
+  if (!state || state.phase === "lobby" || !state.roster || !inRoster(id) || isAlive(id)) return null;
+  const q = seqInfo(), hidden = q && !q.done ? (state.phase === "banished" ? state.out : state.victim) : null;
+  if (id === hidden) return null;
+  return state.log.some(l => l.kind === "banish" && l.who === id) ? (roleOf(id) || "banished") : "murdered";
+}
+function renderWall() {
+  const w = $("wall"); w.replaceChildren();
+  for (let n = 1; n <= AV_N; n++) {
+    let owner = null;
+    if (state && state.roster && state.phase !== "lobby") { const r = state.roster.find(x => x.av === n); owner = r ? r.id : null; }
+    if (!owner) for (const [id, p] of players) if (p.av === n) owner = id;
+    const f = owner ? fate(owner) : null;
+    w.append(el("div", { class: "wtile" + (f ? " out" : "") }, el("img", { src: avUrl(n), alt: owner ? nameOf(owner) : "" }),
+      f ? el("i", { class: "x" }) : null, owner ? el("span", { class: "wn" }, nameOf(owner)) : null));
+  }
+}
+function renderPicker() {
+  const box = $("avPick"); box.replaceChildren();
+  for (let n = 1; n <= AV_N; n++) {
+    const t = takenBy(n);
+    box.append(el("button", { type: "button", role: "radio", "aria-checked": String(myAv === n), "data-av": n, class: myAv === n ? "sel" : "", disabled: t ? "" : false,
+      "aria-label": t ? "Portrait " + n + ", taken by " + nameOf(t) : "Portrait " + n,
+      onclick: () => { myAv = n; store.set("av", String(n)); homeErr = ""; render(); } },
+      el("img", { src: avUrl(n), alt: "" }), t ? el("span", { class: "wn" }, nameOf(t)) : null));
+  }
+}
+
 /* ---------- network ---------- */
 function connect() {
   if (client || !room) return;
@@ -444,7 +515,7 @@ function sendOnce(sub, obj) { if (sent.has(sub)) return; sent.add(sub); send(sub
 function announce() {
   let t = Number(store.get("t:" + room));
   if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
-  const me = { name: myName, t, pub: myKeys.pub };
+  const me = { name: myName, t, pub: myKeys.pub, av: myAv };
   if (ownSig) me.own = ownSig;
   players.set(pid, me);
   send("p/" + pid, me);
@@ -460,7 +531,8 @@ function onPlayer(id, data) {
   if (!name || !isFinite(t)) return;
   const pub = data.pub && typeof data.pub.x === "string" && typeof data.pub.y === "string" ? pubOnly(data.pub) : null;
   const own = typeof data.own === "string" && data.own.length < 200 ? data.own : null;
-  players.set(id, { name, t, pub, own });
+  const av = Number(data.av) >= 1 && Number(data.av) <= AV_N ? Number(data.av) : null;
+  players.set(id, { name, t, pub, own, av });
 }
 const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "banished", "night", "morning", "over"];
 function onState(s, fromCache) {
@@ -596,7 +668,7 @@ async function startGame() {
       commits[p.id] = await sha(role + ":" + salt);
     }
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
-    setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name })),
+    setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
       alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, host: hostId() });
   } finally { acted.delete("start"); }
 }
@@ -877,6 +949,8 @@ function render() {
 }
 
 function renderHome() {
+  renderWall();
+  renderPicker();
   const hasRoom = !!room;
   $("homeLead").textContent = hasRoom
     ? (ready ? (players.size ? "In room " + room + " now: " + sorted().map(p => p.name).join(", ") + "." : "You are opening room " + room + ". Add your name to join.") : "Looking for room " + room + "…")
@@ -892,21 +966,21 @@ function renderHome() {
 }
 
 function renderPlayers(inGame) {
-  const ul = $("players"); ul.replaceChildren();
+  const box = $("players"); box.replaceChildren();
   const host = isHost(), hid = hostId();
   const list = inGame && state.roster ? state.roster : sorted().map(p => ({ id: p.id, name: p.name }));
   for (const p of list) {
-    const q = seqInfo(), hidden = q && !q.done ? (state.phase === "banished" ? state.out : state.victim) : null;
-    const out = inGame && !isAlive(p.id) && p.id !== hidden;
-    const banished = inGame && state.log.some(l => l.kind === "banish" && l.who === p.id);
-    const r = roleOf(p.id);
-    const mark = out ? (banished ? (r ? el("small", { class: r === "traitor" ? "t" : "f" }, r) : el("small", null, "banished")) : el("small", { class: "f" }, "murdered")) : null;
-    ul.append(el("li", { class: out ? "out" : "" },
-      el("span", null, p.name),
-      p.id === pid ? el("small", null, "you") : null,
-      p.id === hid ? el("small", null, "host") : null,
-      mark,
-      !inGame && host && p.id !== pid ? el("button", { type: "button", "aria-label": "Remove " + p.name, onclick: () => send("p/" + p.id, null) }, "×") : null));
+    const f = inGame ? fate(p.id) : null;
+    const tags = [];
+    if (p.id === pid) tags.push(el("span", null, "you"));
+    if (p.id === hid) tags.push(el("span", null, "host"));
+    if (f) tags.push(el("span", { class: f === "traitor" ? "t" : f === "faithful" || f === "murdered" ? "f" : "" }, f));
+    const tt = el("span", { class: "tt" });
+    tags.forEach((t, i) => { if (i) tt.append(" · "); tt.append(t); });
+    box.append(el("div", { class: "tile" + (f ? " out" : "") },
+      el("div", { class: "pic" }, face(p.id, ""), f ? el("i", { class: "x" }) : null),
+      el("span", { class: "tn" }, p.name), tags.length ? tt : null,
+      !inGame && host && p.id !== pid ? el("button", { class: "rm", type: "button", "aria-label": "Remove " + p.name, onclick: () => send("p/" + p.id, null) }, "×") : null));
   }
 }
 
@@ -1009,7 +1083,7 @@ function renderStage() {
       s.round > 1 ? "Everyone votes again, only for the tied players." : null));
     if (s.voters.includes(pid)) {
       const grid = el("div", { class: "names" });
-      for (const c of s.cands) if (c !== pid) grid.append(el("button", { type: "button", class: mine === c ? "on" : "", "data-name": nameOf(c), onclick: () => castVote(c) }, nameOf(c)));
+      for (const c of s.cands) if (c !== pid) grid.append(el("button", { type: "button", class: mine === c ? "on" : "", "data-name": nameOf(c), onclick: () => castVote(c) }, face(c), nameOf(c)));
       st.append(grid);
       st.append(el("p", { class: "muted center" }, mine ? "You voted for " + nameOf(mine) + ". You can change it until everyone has voted." : "Votes stay hidden until everyone has voted."));
     } else if (me) st.append(el("p", { class: "muted center" }, "You are out, so you can't vote."));
@@ -1045,7 +1119,7 @@ function renderStage() {
         bars.append(el("li", null, el("i", { style: "width:" + Math.round(n / max * 100) + "%" }), el("span", null, nameOf(c)), el("b", null, String(n)))));
       st.append(el("p", { class: "label" }, "Count"), bars);
       if (k === "drum") st.append(el("p", { class: "big beat" }, "The player leaving the castle is…"));
-      if (k === "name" || k === "rcount" || k === "end") st.append(el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
+      if (k === "name" || k === "rcount" || k === "end") st.append(bigFace(s.out, k === "end"), el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
       if (k === "name" && s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
       if (k === "rcount") {
         st.append(el("p", { class: "muted center" }, s.out === pid ? "Tell them who you really are…" : nameOf(s.out) + ", tell us who you really are…"));
@@ -1080,7 +1154,7 @@ function renderStage() {
       for (const id of victims()) {
         const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
         grid.append(el("button", { type: "button", class: mine === id ? "on" : pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
-          nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
+          face(id), nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
       }
       st.append(grid, pickStatus());
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open the Traitors' chat"));
@@ -1091,7 +1165,7 @@ function renderStage() {
         sus ? el("p", { class: "display big" }, nameOf(sus)) : el("p", { class: "muted" }, "Tap a name below. Only you see this.")));
       const grid = el("div", { class: "names" });
       for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
-        onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
+        onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, face(id), nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
       st.append(grid);
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open my notes"));
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
@@ -1109,7 +1183,7 @@ function renderStage() {
       const arrived = k === "arrive" ? q.order.slice(0, q.step.n) : q.order;
       const seats = el("div", { class: "seats" });
       arrived.forEach((id, i) => seats.append(el("div", { class: "seat" + (k === "arrive" && i === arrived.length - 1 ? " pop" : "") },
-        id === pid ? "You" : nameOf(id), el("small", null, "arrived"))));
+        face(id, "sface"), id === pid ? "You" : nameOf(id), el("small", null, "arrived"))));
       const empty = (k === "arrive" ? q.order.length - arrived.length : 0) + (s.victim ? 1 : 0);
       for (let i = 0; i < empty; i++) seats.append(el("div", { class: "seat empty" }, "…", el("small", null, "empty seat")));
       st.append(el("p", { class: "label" }, k === "arrive" ? "At the breakfast table" : "Everyone who came down"), seats);
@@ -1120,7 +1194,7 @@ function renderStage() {
       if (k === "end") {
         buzz(q.key);
         if (s.victim) {
-          st.append(el("p", { class: "big pop" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
+          st.append(bigFace(s.victim, true), el("p", { class: "big pop" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
           st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, nameOf(s.victim) + " was"), el("p", { class: "display big" }, "Faithful")));
         } else st.append(el("p", { class: "big pop" }, "Everyone survived the night"));
       }
@@ -1261,6 +1335,8 @@ $("joinForm").addEventListener("submit", e => {
   e.preventDefault();
   const n = clip($("nameInput").value, 16);
   if (!n || !myKeys) return;
+  const free = Array.from({ length: AV_N }, (x, i) => i + 1).filter(k => !takenBy(k));
+  if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); return; }
   myName = n; store.set("name", n);
   if (!room) {
     room = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join("");
