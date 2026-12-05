@@ -294,10 +294,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
           <button type="button" data-x="off" aria-pressed="false">Missions off</button>
         </div>
       </div>
-      <div class="row" id="botRow" hidden>
-        <button class="small ghost grow" id="botAdd" type="button">Add test bots</button>
-        <button class="small ghost" id="botDel" type="button">Remove bots</button>
-      </div>
       <button class="primary" id="startBtn" type="button">Choose the Traitors</button>
       <p class="muted center" id="lobbyNote"></p>
     </div>
@@ -337,7 +333,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
   </div>
 </div>
 
-<div id="botFrames" hidden></div>
 <div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
 
 <script src="mqtt.min.js"></script>
@@ -347,9 +342,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
-// test bots run in hidden frames on the host's page; each bot keeps its own storage under its seat
-const SEAT = (new URLSearchParams(location.search).get("seat") || "").replace(/[^a-z0-9]/g, "").slice(0, 8);
-const SP = "trt:" + (SEAT ? SEAT + ":" : "");
+const SP = "trt:";
 const store = {
   get(k) { try { return localStorage.getItem(SP + k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(SP + k, v); } catch {} },
@@ -436,11 +429,6 @@ const BROKER = params.get("broker") || "wss://broker.emqx.io:8084/mqtt";
 const cleanRoom = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 let room = cleanRoom(params.get("room"));
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
-const BOT = clip(params.get("bot"), 16);
-if (BOT && room) {
-  store.set("name", BOT); store.set("in:" + room, "1");
-  const a = Number(params.get("av")); if (a >= 1 && a <= 15) store.set("av", String(a));
-}
 let myName = clip(store.get("name"), 16);
 const MAX = 15;
 // tscale shortens every timer (only used for testing); ntfy can point at another ntfy server
@@ -537,6 +525,7 @@ function connect() {
   client.on("connect", () => {
     connected = true;
     client.subscribe(base() + "#", { qos: 1 }, () => {
+      clearOldBots();
       if (joined) announce();
       if (!ready) setTimeout(() => { ready = true; if (wantJoin) join(); render(); }, 1200);
     });
@@ -563,8 +552,7 @@ function sendOnce(sub, obj) { if (sent.has(sub)) return; sent.add(sub); send(sub
 function announce() {
   let t = Number(store.get("t:" + room));
   if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
-  const me = { name: myName, t, pub: myKeys.pub, av: myAv };
-  if (!BOT) me.nt = myTopic;
+  const me = { name: myName, t, pub: myKeys.pub, av: myAv, nt: myTopic };
   if (ownSig) me.own = ownSig;
   players.set(pid, me);
   send("p/" + pid, me);
@@ -732,7 +720,6 @@ const everyone = () => (state && state.roster ? state.roster.map(r => r.id) : so
 const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mission: "A new mission has started.", talk: "The round table is open.", vote: "Voting is open.",
   banished: "All votes are in.", night: "Night falls.", morning: "Morning in the castle.", over: "Game over." };
 function ping(title, body) {
-  if (BOT) return;
   try { navigator.vibrate && navigator.vibrate(120); } catch {}
   if (!document.hidden) return;
   try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body, tag: "tn-" + room + "-" + rid(3) }); } catch {}
@@ -1206,7 +1193,6 @@ const jumpTo = (q, i) => setState({ jump: { key: q.key, i, at: Date.now() } });
 function buzz(key) {
   if (buzzed[key]) return;
   buzzed[key] = true;
-  if (BOT) return;
   try { navigator.vibrate && navigator.vibrate([90, 60, 260]); } catch {}
 }
 
@@ -1285,9 +1271,6 @@ function renderLobby() {
   for (const b of $("xSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.x === x)); b.disabled = !host; }
   if (!store.get("alertsSeen")) { alertsOpen = true; store.set("alertsSeen", "1"); }
   $("startBtn").hidden = !host;
-  $("botRow").hidden = !host || !!BOT;
-  $("botAdd").disabled = sorted().length >= MAX;
-  $("botDel").hidden = !botList().length;
   $("startBtn").disabled = n < MIN;
   const cap = maxTraitors(n);
   $("lobbyNote").textContent = !host ? "Waiting for " + nameOf(hostId()) + " to start the game."
@@ -1750,79 +1733,21 @@ function renderSheet() {
   $("notesWrap").hidden = !(myRole && !tr);
 }
 
-/* ---------- test bots ---------- */
-const BOT_NAMES = ["Mitaka", "Niki", "Ana", "Boris", "Chloe", "Dimo", "Eva", "Filip", "Gergana", "Hristo", "Ivo", "Kalina", "Lora", "Petar"];
-const botList = () => { try { return JSON.parse(store.get("bots:" + room) || "[]"); } catch { return []; } };
-function spawnBots() {
-  const box = $("botFrames");
-  for (const b of botList()) if (!box.querySelector('[data-seat="' + b.seat + '"]')) {
-    const extra = (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "") + (params.get("tscale") ? "&tscale=" + params.get("tscale") : "");
-    box.append(el("iframe", { "data-seat": b.seat, title: b.name, src: location.pathname + "?room=" + room + "&bot=" + encodeURIComponent(b.name) + "&seat=" + b.seat + "&av=" + b.av + extra }));
-  }
-}
-function addBots() {
-  if (!isHost() || BOT) return;
-  const list = botList(), used = new Set([...players.values()].map(p => p.name.toLowerCase()));
-  const freeAv = Array.from({ length: AV_N }, (x, i) => i + 1).filter(n => !takenBy(n) && n !== myAv && !list.some(b => b.av === n));
-  let room_left = MAX - sorted().length - list.filter(b => ![...players.values()].some(p => p.name === b.name)).length;
-  for (const name of BOT_NAMES) {
-    if (room_left <= 0 || !freeAv.length) break;
-    if (used.has(name.toLowerCase()) || list.some(b => b.name === name)) continue;
-    list.push({ name, seat: "b" + rid(5), av: freeAv.shift() }); room_left--;
-  }
-  store.set("bots:" + room, JSON.stringify(list));
-  spawnBots(); render();
-}
-function removeBots() {
-  for (const b of botList()) {
-    try { const id = localStorage.getItem("trt:" + b.seat + ":pid"); if (id) send("p/" + id, null); } catch {}
+/* ---------- cleanup of old test bots ---------- */
+// earlier versions could add test bots; take any that this phone added out of the room
+function clearOldBots() {
+  let list = [];
+  try { list = JSON.parse(store.get("bots:" + room) || "[]"); } catch {}
+  if (!list.length) return;
+  for (const b of list) {
+    try { const id = localStorage.getItem("trt:" + b.seat + ":pid"); if (id && /^[a-z0-9]{6,16}$/.test(id)) send("p/" + id, null); } catch {}
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith("trt:" + b.seat + ":")) localStorage.removeItem(k); } catch {}
   }
   store.del("bots:" + room);
-  $("botFrames").replaceChildren(); render();
-}
-// a bot plays at random, with a short human-like pause before each move
-const botWait = {}, botMode = {};
-function botSoon(key, ms, fn) {
-  if (!(key in botWait)) botWait[key] = Date.now() + ms * Math.min(1, SCALE * 5) + rnd(ms + 1) * Math.min(1, SCALE * 5);
-  if (Date.now() >= botWait[key] && botWait[key] !== -1) { botWait[key] = -1; fn(); }
-}
-const anyOf = a => a.length ? a[rnd(a.length)] : null;
-function botTick() {
-  if (!BOT || !joined || !state || !state.gid || !inRoster(pid) || !connected || !ready) return;
-  const s = state, g = s.gid, k = g + ":" + s.day + ":" + s.phase + ":" + (s.round || 0);
-  if (s.phase === "reveal") botSoon(k + "seen", 3000, () => sendOnce("seen/" + g + "/" + pid, { s: 1 }));
-  if (!isAlive(pid)) return;
-  const mates = myRole && myRole.role === "traitor" ? myRole.mates : [];
-  if (s.phase === "mission" && s.mission.team.includes(pid) && !bag.card[cardKey(pid)]) botSoon(k + "card", 5000, () => playCard(isTraitor() && rnd(3) === 0));
-  if (s.phase === "vote" && s.voters.includes(pid) && !bag.vote[voteKey() + pid]) {
-    botSoon(k + "vote", 8000, () => castVote(anyOf(s.cands.filter(c => c !== pid && !mates.includes(c))) || anyOf(s.cands.filter(c => c !== pid))));
-  }
-  if (s.phase === "night" && isTraitor() && gkKey) {
-    if (s.recruitNight === s.day && aliveMates().length === 1 && !s.recruitUsed && !myOfferSent()) {
-      if (!(k in botMode)) botMode[k] = rnd(2) ? "recruit" : "kill";
-      if (botMode[k] === "recruit") return botSoon(k + "rec", 6000, () => sendOffer(anyOf(s.alive.filter(x => !myRole.mates.includes(x)))));
-    }
-    if (myOfferSent() && myOfferSent().day === s.day) return;
-    // follow the host's pick when the host is a fellow Traitor, else any other Traitor's pick, else choose at random
-    const others = aliveMates().filter(m => m !== pid), h = hostId();
-    const want = (others.includes(h) && pickOf(h)) || others.map(pickOf).find(Boolean) || pickOf(pid) || anyOf(victims());
-    if (want && want !== pickOf(pid) && victims().includes(want)) botSoon(k + "pick:" + want, 4000, () => { pickVictim(want); if (unlocked()) sendChat(anyOf(["I choose ", "Let's take ", "Agreed: "]) + nameOf(want)); });
-  }
-  if (s.phase === "night" && myOffer && myOffer.day === s.day && !store.get("ans:" + room + ":" + myOffer.key)) botSoon(k + "ans", 6000, () => answerOffer(rnd(2) === 0));
-  // now and then a Traitor bot answers a chat message
-  if (isTraitor() && unlocked()) {
-    const last = chatList().slice(-1)[0];
-    if (last && last.from !== pid && Date.now() - last.ts < 60000) {
-      const rk = "reply:" + last.ts;
-      if (!(rk in botWait) && rnd(3)) botWait[rk] = -1;
-      botSoon(rk, 5000, () => sendChat(anyOf(["I agree", "Act normal", "OK", "Who suspects us?", "Not them", "Good idea"])));
-    }
-  }
 }
 
 /* ---------- wiring ---------- */
-$("botAdd").addEventListener("click", addBots);
-$("botDel").addEventListener("click", removeBots);
+
 $("joinForm").addEventListener("submit", e => {
   e.preventDefault();
   const n = clip($("nameInput").value, 16);
@@ -1879,7 +1804,6 @@ setInterval(() => {
   const q = joined ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
   if (sig !== lastSig) { lastSig = sig; render(); }
   autoActions();
-  botTick();
 }, 500);
 
 if (!window.crypto || !crypto.subtle) {
@@ -1891,7 +1815,7 @@ if (!window.crypto || !crypto.subtle) {
       try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
       connect();
       if (myName && store.get("in:" + room)) { wantJoin = true; joined = true; }
-      if (!BOT) spawnBots();
+
     }
     refresh();
   }).catch(() => { homeErr = "This browser blocked the game's encryption keys. Try a normal (not private) window."; render(); });
