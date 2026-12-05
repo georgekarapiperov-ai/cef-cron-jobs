@@ -123,6 +123,29 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .tag-t { color: var(--traitor); font-weight: 800; }
 .tag-f { color: var(--faithful); font-weight: 800; }
 
+/* reveal sequences */
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes beat { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.55; transform: scale(0.97); } }
+@keyframes tick { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: scale(1); } }
+.pop { animation: pop .45s cubic-bezier(.2,.8,.3,1) both; }
+.beat { animation: beat 1.2s ease-in-out infinite; }
+.count { font-family: var(--display); font-weight: 800; font-size: clamp(5rem, 30vw, 7.5rem); line-height: 1; text-align: center; color: var(--brass); animation: tick .5s ease-out both; font-variant-numeric: tabular-nums; }
+.count.red { color: var(--traitor); }
+.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bars li { position: relative; border-radius: 10px; background: var(--surface); padding: 8px 12px; display: flex; justify-content: space-between; gap: 10px; font-weight: 700; overflow: hidden; }
+.bars li i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--traitor) 32%, transparent); transition: width .5s ease; }
+.bars li span, .bars li b { position: relative; }
+.bars li b { font-variant-numeric: tabular-nums; color: var(--brass); }
+.ballots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ballots li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 700; }
+.ballots li .vt { font-family: var(--display); font-weight: 800; color: var(--fg); text-align: right; }
+.ballots li.new { box-shadow: inset 0 0 0 1.5px var(--brass); }
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.seat { border-radius: 12px; padding: 10px; text-align: center; font-weight: 800; background: var(--surface-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat small { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.seat.empty { background: transparent; border: 1.5px dashed var(--line); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .pop, .beat, .count { animation: none; } .bars li i { transition: none; } }
+
 /* private role sheet */
 .sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto;
   padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
@@ -407,6 +430,7 @@ function onState(s, fromCache) {
   if (!fromCache) store.set("state:" + room, JSON.stringify(s));
 }
 function setState(patch) {
+  if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), fast: null }, patch);
   state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8) });
   store.set("state:" + room, JSON.stringify(state));
   send("state", state);
@@ -705,6 +729,44 @@ async function sendChat(text) {
   send("chat/" + G() + "/" + rid(10), await seal(gkKey, JSON.stringify({ from: pid, text, ts: Date.now() })));
 }
 
+/* ---------- reveal sequences ---------- */
+function fnv(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const seqStart = {}, buzzed = {};
+function seqInfo() {
+  const s = state;
+  if (!s || (s.phase !== "banished" && s.phase !== "morning")) return null;
+  const key = G() + ":" + s.phase + ":" + s.day + ":" + (s.phase === "banished" ? s.out : s.victim || "none");
+  const steps = [], extra = {};
+  if (s.phase === "banished") {
+    const rec = (s.rounds || [])[(s.rounds || []).length - 1] || { votes: {}, tally: {} };
+    extra.rec = rec;
+    extra.order = Object.keys(rec.votes).sort((a, b) => fnv(key + a) - fnv(key + b));
+    for (let n = 5; n >= 1; n--) steps.push({ k: "count", n, d: 1000 });
+    extra.order.forEach((v, i) => steps.push({ k: "votes", n: i + 1, d: 1900 }));
+    steps.push({ k: "drum", d: 3000 }, { k: "name", d: 2800 });
+    for (let n = 3; n >= 1; n--) steps.push({ k: "rcount", n, d: 1000 });
+  } else {
+    extra.order = s.alive.slice().sort((a, b) => fnv(key + a) - fnv(key + b));
+    steps.push({ k: "intro", d: 3200 });
+    extra.order.forEach((id, i) => steps.push({ k: "arrive", n: i + 1, d: 1400 }));
+    for (let n = 3; n >= 1; n--) steps.push({ k: "count", n, d: 1100 });
+  }
+  steps.push({ k: "end", d: Infinity });
+  const total = steps.reduce((a, x) => a + (isFinite(x.d) ? x.d : 0), 0);
+  if (!(key in seqStart)) {
+    const age = s.phaseAt ? Date.now() - s.phaseAt : 0;
+    seqStart[key] = age > total + 8000 ? -1e15 : Date.now();
+  }
+  let t = s.fast === key ? 1e15 : Date.now() - seqStart[key], i = 0;
+  while (i < steps.length - 1 && t >= steps[i].d) { t -= steps[i].d; i++; }
+  return Object.assign({ key, step: steps[i], done: steps[i].k === "end", sig: key + ":" + i }, extra);
+}
+function buzz(key) {
+  if (buzzed[key]) return;
+  buzzed[key] = true;
+  try { navigator.vibrate && navigator.vibrate([90, 60, 260]); } catch {}
+}
+
 /* ---------- render ---------- */
 function render() {
   const inRoom = !!room && joined;
@@ -744,7 +806,8 @@ function renderPlayers(inGame) {
   const host = isHost(), hid = hostId();
   const list = inGame && state.roster ? state.roster : sorted().map(p => ({ id: p.id, name: p.name }));
   for (const p of list) {
-    const out = inGame && !isAlive(p.id);
+    const q = seqInfo(), hidden = q && !q.done ? (state.phase === "banished" ? state.out : state.victim) : null;
+    const out = inGame && !isAlive(p.id) && p.id !== hidden;
     const banished = inGame && state.log.some(l => l.kind === "banish" && l.who === p.id);
     const r = roleOf(p.id);
     const mark = out ? (banished ? (r ? el("small", { class: r === "traitor" ? "t" : "f" }, r) : el("small", null, "banished")) : el("small", { class: "f" }, "murdered")) : null;
@@ -867,21 +930,53 @@ function renderStage() {
   }
 
   else if (s.phase === "banished") {
-    const last = (s.rounds || [])[s.rounds.length - 1];
+    const q = seqInfo(), k = q.step.k, rec = q.rec;
     const r = roleOf(s.out), oc = r ? outcome() : null;
-    st.append(head("Day " + s.day + " · The Round Table has spoken", null, null));
-    st.append(el("p", { class: "big" }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
-    if (s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
-    if (r) st.append(el("div", { class: "verdict " + (r === "traitor" ? "t" : "f") },
-      el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful")));
-    else st.append(el("div", { class: "verdict" }, el("p", { class: "muted" },
-      s.out === pid ? "Your role is being revealed to everyone." : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + ", keep this page open.")));
-    if (last) st.append(voteDetails(last));
-    if (host) {
-      if (r) st.append(oc ? el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "over", winner: oc }) }, "See who won")
-        : el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Night falls"));
-      else st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Go to night without the reveal"));
-    } else st.append(waitHost("continue"));
+    st.append(head("Day " + s.day + " · The Round Table", null, null));
+    const ties = (s.rounds || []).slice(0, -1);
+    if (ties.length) st.append(el("p", { class: "muted center" }, ties.map(t => "Round " + t.round + " tied: " + Object.keys(t.tally).filter(c => t.tally[c] === Math.max(...Object.values(t.tally))).map(nameOf).join(" and ")).join(" · ")));
+    if (k === "count") {
+      st.append(el("p", { class: "big beat" }, "The votes are in"));
+      st.append(el("div", { class: "count", key: q.sig }, String(q.step.n)));
+      st.append(el("p", { class: "muted center" }, "One by one, every vote will be revealed."));
+    } else {
+      const shown = k === "votes" ? q.order.slice(0, q.step.n) : q.order;
+      const counts = {}; for (const c of Object.keys(rec.tally)) counts[c] = 0;
+      for (const v of shown) counts[rec.votes[v]] = (counts[rec.votes[v]] || 0) + 1;
+      const max = Math.max(1, ...Object.values(counts));
+      if (k === "votes" || k === "drum") {
+        const bl = el("ul", { class: "ballots" });
+        shown.forEach((v, i) => bl.append(el("li", { class: (i === shown.length - 1 && k === "votes" ? "pop new" : "") },
+          el("span", null, v === pid ? "You voted" : nameOf(v) + " votes"), el("span", { class: "vt" }, rec.votes[v] === pid ? "You" : nameOf(rec.votes[v])))));
+        st.append(el("p", { class: "label" }, "Votes revealed: " + shown.length + " of " + q.order.length), bl);
+      }
+      const bars = el("ul", { class: "bars" });
+      Object.entries(counts).filter(([c, n]) => n > 0 || (s.rounds.length > 1)).sort((a, b) => b[1] - a[1]).forEach(([c, n]) =>
+        bars.append(el("li", null, el("i", { style: "width:" + Math.round(n / max * 100) + "%" }), el("span", null, nameOf(c)), el("b", null, String(n)))));
+      st.append(el("p", { class: "label" }, "Count"), bars);
+      if (k === "drum") st.append(el("p", { class: "big beat" }, "The player leaving the castle is…"));
+      if (k === "name" || k === "rcount" || k === "end") st.append(el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
+      if (k === "name" && s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
+      if (k === "rcount") {
+        st.append(el("p", { class: "muted center" }, s.out === pid ? "Tell them who you really are…" : nameOf(s.out) + ", tell us who you really are…"));
+        st.append(el("div", { class: "count red", key: q.sig }, String(q.step.n)));
+      }
+      if (k === "end") {
+        if (s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
+        if (r) { buzz(q.key); st.append(el("div", { class: "verdict pop " + (r === "traitor" ? "t" : "f") },
+          el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful"))); }
+        else st.append(el("div", { class: "verdict" }, el("p", { class: "muted beat" },
+          s.out === pid ? "Your role is being revealed to everyone." : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + ", keep this page open.")));
+      }
+    }
+    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ fast: q.key }) }, "Skip the suspense"));
+    if (q.done) {
+      if (host) {
+        if (r) st.append(oc ? el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "over", winner: oc }) }, "See who won")
+          : el("button", { class: "primary", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Night falls"));
+        else st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "night", nights: (s.nights || 0) + 1 }) }, "Go to night without the reveal"));
+      } else st.append(waitHost("continue"));
+    }
   }
 
   else if (s.phase === "night") {
@@ -914,13 +1009,33 @@ function renderStage() {
   }
 
   else if (s.phase === "morning") {
-    const oc = outcome();
-    st.append(head("Morning", null, null));
-    if (s.victim) {
-      st.append(el("p", { class: "big" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
-      st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, nameOf(s.victim) + " was"), el("p", { class: "display big" }, "Faithful")));
-    } else st.append(el("p", { class: "big" }, "Nobody was murdered"));
-    st.append(oc ? hostBtn("See who won", () => setState({ phase: "over", winner: oc })) || waitHost("continue")
+    const q = seqInfo(), k = q.step.k, oc = outcome();
+    st.append(head("Morning of day " + (s.day + 1), null, null));
+    if (k === "intro") {
+      st.append(el("p", { class: "big beat" }, "The castle wakes up"));
+      st.append(el("p", { class: "muted center" }, "Breakfast is served. One by one, the players walk in. Who will not come down?"));
+    } else {
+      const arrived = k === "arrive" ? q.order.slice(0, q.step.n) : q.order;
+      const seats = el("div", { class: "seats" });
+      arrived.forEach((id, i) => seats.append(el("div", { class: "seat" + (k === "arrive" && i === arrived.length - 1 ? " pop" : "") },
+        id === pid ? "You" : nameOf(id), el("small", null, "arrived"))));
+      const empty = (k === "arrive" ? q.order.length - arrived.length : 0) + (s.victim ? 1 : 0);
+      for (let i = 0; i < empty; i++) seats.append(el("div", { class: "seat empty" }, "…", el("small", null, "empty seat")));
+      st.append(el("p", { class: "label" }, k === "arrive" ? "At the breakfast table" : "Everyone who came down"), seats);
+      if (k === "count") {
+        st.append(el("p", { class: "big beat" }, s.victim ? "One seat stays empty…" : "Is everyone here?"));
+        st.append(el("div", { class: "count red", key: q.sig }, String(q.step.n)));
+      }
+      if (k === "end") {
+        buzz(q.key);
+        if (s.victim) {
+          st.append(el("p", { class: "big pop" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
+          st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, nameOf(s.victim) + " was"), el("p", { class: "display big" }, "Faithful")));
+        } else st.append(el("p", { class: "big pop" }, "Everyone survived the night"));
+      }
+    }
+    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ fast: q.key }) }, "Skip the suspense"));
+    if (q.done) st.append(oc ? hostBtn("See who won", () => setState({ phase: "over", winner: oc })) || waitHost("continue")
       : hostBtn("Start day " + (s.day + 1), () => startDay(s.day + 1)) || waitHost("start day " + (s.day + 1)));
   }
 
@@ -1083,6 +1198,11 @@ $("chatForm").addEventListener("submit", e => {
 });
 $("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G(), $("notes").value));
 
+let lastSig = "";
+setInterval(() => {
+  const q = joined ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
+  if (sig !== lastSig) { lastSig = sig; if (q) render(); }
+}, 200);
 setInterval(() => {
   const c = document.getElementById("clock");
   if (!c || !state || state.phase !== "talk") return;
