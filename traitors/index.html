@@ -473,13 +473,8 @@ function nameOf(id) {
 }
 function hostId() {
   if (!state) return null;
-  const o = ownerPid();
-  if (o) return o;
-  const lead = sorted().find(p => leadOk[p.name]);
-  if (lead) return lead.id;
-  if (players.has(state.host)) return state.host;
-  const s = sorted();
-  return s.length ? s[0].id : null;
+  // only the owner's phone (opened once with the private owner link) can ever be the host
+  return ownerPid();
 }
 const isHost = () => hostId() === pid;
 const roleOf = id => verified[G() + "/" + id] || null;
@@ -1373,7 +1368,7 @@ function renderLobby() {
   $("startBtn").hidden = !host;
   $("startBtn").disabled = n < MIN;
   const cap = maxTraitors(n);
-  $("lobbyNote").textContent = !host ? "Waiting for " + nameOf(hostId()) + " to start the game."
+  $("lobbyNote").textContent = !host ? (hostId() ? "Waiting for " + nameOf(hostId()) + " to start the game." : "Waiting for the host to join and start the game.")
     : n < MIN ? "You need at least " + MIN + " players. With 3 Traitors it is best with 9 to 15."
     : (t > cap ? "With " + n + " players the game will pick " + cap + " traitor" + (cap > 1 ? "s" : "") + ". " : "") + n + " players are in. Start when everyone has joined.";
 }
@@ -1390,7 +1385,7 @@ function renderStage() {
   const s = state, st = $("stage"), host = isHost(), me = inRoster(pid), alive = isAlive(pid);
   st.replaceChildren();
   const hostBtn = (txt, fn, cls) => host ? el("button", { class: cls || "primary", type: "button", onclick: fn }, txt) : null;
-  const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + nameOf(hostId()) + " to " + txt + ".");
+  const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + (hostId() ? nameOf(hostId()) : "the host") + " to " + txt + ".");
   if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
   const autoNote = txt => el("p", { class: "when-line" }, txt);
   const sk = host ? skipInfo() : null;
