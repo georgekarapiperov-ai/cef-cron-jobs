@@ -181,6 +181,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .vface { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--surface-2); font-weight: 800; box-shadow: 0 0 0 2px var(--brass); }
 .clock.sm { font-size: clamp(2rem, 11vw, 2.8rem); }
 .when-line { text-align: center; font-weight: 700; color: var(--brass); }
+.skipbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -4px 0 8px; }
+.skipbar .label { margin: 0; }
 .letter { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, #000 72%, transparent); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .letter .paper { width: min(100%, 440px); background: #efe4cc; color: #2a1f14; border-radius: 6px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px #000a; font-family: Georgia, "Times New Roman", serif; }
 .letter .paper h2 { font-family: var(--display); margin: 0; color: #6e1414; text-align: center; }
@@ -967,6 +969,28 @@ const MISSIONS = [
   ["Lie detector", "Each team member tells the group two truths and a lie. The group must fail to spot at least one of the lies for the team to win."]
 ];
 const teamSize = n => Math.max(2, Math.min(4, Math.round(n / 3)));
+// host only: move to the next phase on demand (never automatic)
+function skipInfo() {
+  const s = state; if (!s) return null;
+  const q = (s.phase === "banished" || s.phase === "morning") ? seqInfo() : null;
+  if (q && !q.done) return { txt: "Skip to the result", ask: null, go: () => jumpTo(q, q.last) };
+  switch (s.phase) {
+    case "reveal": return { txt: "Start day 1", ask: "Start day 1 now?", go: () => startDay(1) };
+    case "mission": return { txt: "Skip the mission", ask: "Skip today's mission? No shield will be won.", go: () => startTalk(s.day) };
+    case "mresult": return { txt: "Open the round table", ask: "Open the round table now?", go: () => startTalk(s.day) };
+    case "talk": return { txt: "Skip the round table", ask: "Skip today's round table? Nobody is banished today and night falls now.", go: () => startNight() };
+    case "vote": return { txt: "Skip the vote", ask: "Cancel this vote? Nobody is banished today and night falls now.", go: () => startNight() };
+    case "banished": return outcome() ? null : { txt: "Night falls", ask: "Start the night now?", go: () => startNight() };
+    case "night": return { txt: "Skip the night", ask: "Skip tonight? Nobody is murdered and morning comes now.", go: () => endNight(null) };
+    case "morning": return outcome() ? null : { txt: "Start day " + (s.day + 1), ask: "Start day " + (s.day + 1) + " now?", go: () => startDay(s.day + 1) };
+  }
+  return null;
+}
+function skipPhase() {
+  const k = skipInfo(); if (!k || !isHost()) return;
+  if (k.ask && !confirm(k.ask)) return;
+  k.go();
+}
 function startDay(day) { if (state.missions === false) startTalk(day); else startMission(day); }
 function startMission(day) {
   const used = state.usedM || [];
@@ -1369,6 +1393,9 @@ function renderStage() {
   const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + nameOf(hostId()) + " to " + txt + ".");
   if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
   const autoNote = txt => el("p", { class: "when-line" }, txt);
+  const sk = host ? skipInfo() : null;
+  if (sk) st.append(el("div", { class: "skipbar" }, el("span", { class: "label" }, "Host"),
+    el("button", { class: "small ghost", type: "button", onclick: skipPhase }, "⏭ " + sk.txt)));
   if (s.phase === "reveal") {
 
 
