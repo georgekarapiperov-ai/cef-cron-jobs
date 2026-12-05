@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Traitors Night</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1a0e11">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -880,7 +880,6 @@ function leave() {
   render();
 }
 const maxTraitors = n => Math.max(1, Math.min(3, Math.floor(n / 3)));
-const SEATS = new Set(["838450950bc9a2062006693a", "4c640d1d85b08b8e2f9db5de", "5f5dab28f80639b87cdd15e7", "ff40e18ae111caaca459bec0", "1c24f63ff8f8f95a0bfaccec", "bbf2836161f1a437e8158db8", "fb841573050c5f191b98ae56", "a013087c5da0bb3447e7b81f", "6a7507a6752ca23fdaf3fb18", "bee9f7489941a24a7e26db19", "42b531157ff8ecc806af1d7e"]);
 const LEADS = new Set(["838450950bc9a2062006693a", "4c640d1d85b08b8e2f9db5de", "5f5dab28f80639b87cdd15e7", "ff40e18ae111caaca459bec0", "1c24f63ff8f8f95a0bfaccec", "bbf2836161f1a437e8158db8", "fb841573050c5f191b98ae56"]);
 const leadOk = {};
 const seatOf = async name => (await sha("tn:" + String(name).normalize("NFC").trim().toLowerCase())).slice(0, 24);
@@ -891,11 +890,9 @@ async function startGame() {
   if (list.length < MIN || acted.has("start")) return;
   acted.add("start");
   try {
-    const marked = [];
-    for (const p of list) if (SEATS.has(await seatOf(p.name))) marked.push(p.id);
-    const T = marked.length ? Math.min(marked.length, Math.max(1, Math.floor((list.length - 1) / 2))) : Math.min(state.traitors || 3, maxTraitors(list.length));
+    const T = Math.min(state.traitors || 3, maxTraitors(list.length));
     const gid = rid(8);
-    const traitors = shuffle(marked.length ? marked : list.map(p => p.id)).slice(0, T);
+    const traitors = shuffle(list.map(p => p.id)).slice(0, T);
     const dealer = await subtle.generateKey(ECDH, true, ["deriveKey"]);
     const dealerPub = pubOnly(await subtle.exportKey("jwk", dealer.publicKey));
     const gk = randB64(32), commits = {};
