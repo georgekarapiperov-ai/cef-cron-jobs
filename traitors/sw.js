@@ -1,0 +1,33 @@
+// Shows Traitors Night alerts that ntfy delivers by web push, even when the game is closed.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
+  const ev = d.event || "message";
+  if (ev === "message_delete" || ev === "message_clear") return;
+  const m = d.message || {};
+  const title = ev === "subscription_expiring" ? "Traitors Night" : m.title || "Traitors Night";
+  const body = ev === "subscription_expiring" ? "Open the game to keep your alerts on." : m.message || "Something happened in the castle. Open the game.";
+  e.waitUntil((async () => {
+    // when the game is already on screen, the page itself shows what happened
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (wins.some(w => w.visibilityState === "visible" && w.focused)) return;
+    await self.registration.showNotification(title, {
+      body, icon: "icon-192.png", badge: "icon-192.png", tag: m.id || undefined,
+      vibrate: [120, 60, 220], data: { click: m.click || self.registration.scope }
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.click) || self.registration.scope;
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const w of wins) if (w.url.split("#")[0] === url.split("#")[0] && "focus" in w) return w.focus();
+    for (const w of wins) if ("navigate" in w && "focus" in w) { try { await w.navigate(url); return w.focus(); } catch {} }
+    return self.clients.openWindow(url);
+  })());
+});

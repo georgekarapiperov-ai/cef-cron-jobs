@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Traitors Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1a0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Traitors">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
 <meta name="description" content="A Traitors-style party game for phones. Secret roles, round-table votes, night murders and a private chat for the traitors.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,6 +225,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
       <button class="primary" id="joinBtn" type="submit">Create a room</button>
       <p class="err" id="homeErr" hidden></p>
+      <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
     </form>
     <div id="codeJoin" class="stack">
       <label class="label" for="codeInput">Got a room code?</label>
@@ -428,6 +437,11 @@ const params = new URLSearchParams(location.search);
 const BROKER = params.get("broker") || "wss://broker.emqx.io:8084/mqtt";
 const cleanRoom = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 let room = cleanRoom(params.get("room"));
+// the home-screen app reopens the room you were playing in
+if (!room && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) {
+  const last = cleanRoom(store.get("lastRoom"));
+  if (last && store.get("in:" + last)) { room = last; try { history.replaceState(null, "", location.pathname + "?room=" + room); } catch {} }
+}
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
 let myName = clip(store.get("name"), 16);
 const MAX = 15;
@@ -721,8 +735,67 @@ const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mi
   banished: "All votes are in.", night: "Night falls.", morning: "Morning in the castle.", over: "Game over." };
 function ping(title, body) {
   try { navigator.vibrate && navigator.vibrate(120); } catch {}
-  if (!document.hidden) return;
-  try { if (window.Notification && Notification.permission === "granted") new Notification(title, { body, tag: "tn-" + room + "-" + rid(3) }); } catch {}
+  // phones with push alerts on already get these from ntfy
+  if (!document.hidden || pushState === "on") return;
+  try {
+    if (!window.Notification || Notification.permission !== "granted") return;
+    const opts = { body, tag: "tn-" + room + "-" + rid(3), icon: "icon-192.png" };
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
+    else new Notification(title, opts);
+  } catch {}
+}
+
+/* ---------- push alerts without an app ---------- */
+// the phone subscribes to web push with ntfy's key; ntfy then delivers this phone's topic to sw.js,
+// which shows the alert even when the game is closed
+const NTFY_KEY = "BEMjM0sNxh41x0a6Lz3YaqkJ7AUhZefxsOQgw-at69i0fM1CybVBcj7-QQXf4N_tPCgFnOXdRbQ5jrSrr9Yg9Lc";
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const pushSupported = () => !!(window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && window.Notification);
+let pushState = store.get("push") === "1" && window.Notification && Notification.permission === "granted" ? "on" : "off";
+const b64u = s => { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const u8b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function vapidKey() {
+  try { const j = await (await fetch(NTFY + "/v1/config")).json(); if (j && typeof j.web_push_public_key === "string") return j.web_push_public_key; } catch {}
+  return NTFY_KEY;
+}
+async function pushSub(ask) {
+  if (!pushSupported()) throw new Error("unsupported");
+  if (ask && Notification.permission !== "granted") { if ((await Notification.requestPermission()) !== "granted") throw new Error("denied"); }
+  if (Notification.permission !== "granted") throw new Error("denied");
+  const reg = await navigator.serviceWorker.register("sw.js");
+  await navigator.serviceWorker.ready;
+  const key = await vapidKey();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && sub.options && sub.options.applicationServerKey && u8b64u(sub.options.applicationServerKey) !== key.replace(/=+$/, "")) { try { await sub.unsubscribe(); } catch {} sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON();
+  const r = await fetch(NTFY + "/v1/webpush", { method: "POST", body: JSON.stringify({ endpoint: j.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh, topics: [myTopic] }) });
+  if (!r.ok) throw new Error("ntfy");
+  store.set("push", "1"); pushState = "on";
+  return true;
+}
+async function enablePush() {
+  alertMsg = "Turning alerts on…"; render();
+  try {
+    await pushSub(true);
+    const ok = await ntfyPost(myTopic, "Traitors Night", "Alerts are on. You will hear from the castle.");
+    alertMsg = ok ? "Alerts are on. A test alert is on its way." : "Alerts are on, but the test couldn't be sent. Check your connection.";
+  } catch (e) {
+    const m = e && e.message;
+    alertMsg = m === "unsupported" ? (isIOS && !standalone ? "On iPhone, add the game to your Home Screen first (see below)." : "This browser can't show alerts. Try Chrome, or use the ntfy app below.")
+      : m === "denied" ? "Alerts are blocked for this site. Allow notifications for it in your browser or phone settings, then try again."
+      : "Couldn't turn alerts on. Check your connection and try again.";
+  }
+  render();
+}
+async function disablePush() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration("sw.js") || await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { await fetch(NTFY + "/v1/webpush", { method: "DELETE", body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+  } catch {}
+  store.del("push"); pushState = "off"; alertMsg = "Alerts are off on this phone."; render();
 }
 function localAlert(prev, s) {
   if (!prev || !joined || (prev.phase === s.phase && prev.round === s.round && prev.day === s.day)) return;
@@ -796,7 +869,7 @@ function join() {
   wantJoin = false;
   if (!players.has(pid) && players.size >= MAX && (!state || state.phase === "lobby")) { homeErr = "This room is full (" + MAX + " players)."; render(); return; }
   homeErr = ""; joined = true;
-  store.set("in:" + room, "1");
+  store.set("in:" + room, "1"); store.set("lastRoom", room);
   announce();
   if (!state) setState({ phase: "lobby", host: pid, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
   refresh();
@@ -1233,6 +1306,7 @@ function renderHome() {
   if (!inp.value && myName && document.activeElement !== inp) inp.value = myName;
   $("homeErr").hidden = !homeErr; $("homeErr").textContent = homeErr;
   $("ownerNote").hidden = !ownerKey;
+  $("iosTip").hidden = !(isIOS && !standalone);
   $("ownerNote").textContent = ownerNote || "You host every game you join on this phone.";
 }
 
@@ -1647,23 +1721,38 @@ function renderLetter() {
 let alertMsg = "";
 function renderAlerts() {
   const a = $("alerts");
+  $("bellBtn").textContent = pushState === "on" ? "Alerts on" : "Alerts";
   a.hidden = !alertsOpen;
   if (!alertsOpen) return;
   a.replaceChildren();
-  const perm = window.Notification ? Notification.permission : "unsupported";
-  a.append(el("p", { class: "label" }, "Alerts when the app is closed"),
-    el("p", null, "The game runs for days. To get alerts on your phone even when this page is closed (night falls, voting opens, a letter arrives):"),
+  const iosHome = isIOS && !standalone;
+  a.append(el("p", { class: "label" }, "Alerts when the game is closed"));
+  if (pushState === "on") {
+    a.append(el("p", { class: "display", style: "color:var(--faithful);margin:0" }, "Alerts are on"),
+      el("p", null, "This phone gets an alert when night falls, voting opens, someone is murdered or a letter arrives, even when the game is closed."),
+      el("div", { class: "row" },
+        el("button", { class: "small", type: "button", onclick: async () => { alertMsg = "Sending…"; render(); alertMsg = (await ntfyPost(myTopic, "Traitors Night", "Alerts work. You will hear from the castle.")) ? "Test sent. It should pop up in a few seconds." : "Couldn't send the test. Check your connection."; render(); } }, "Send a test"),
+        el("button", { class: "small ghost", type: "button", onclick: disablePush }, "Turn off")));
+  } else if (iosHome) {
+    a.append(el("p", null, "On iPhone, alerts work once the game is on your Home Screen (iOS 16.4 or newer). No app to download:"),
+      el("ol", { class: "rules" },
+        el("li", null, "Tap ", el("b", null, "Share"), " at the bottom of Safari."),
+        el("li", null, "Tap ", el("b", null, "Add to Home Screen"), ", then Add."),
+        el("li", null, "Open ", el("b", null, "Traitors"), " from your home screen and join the room there."),
+        el("li", null, "Tap ", el("b", null, "Alerts"), ", then ", el("b", null, "Turn on alerts"), ".")),
+      el("p", { class: "muted", style: "font-size:.88rem" }, "The home-screen game is a separate copy, so you join again there. Do it before the game starts: if you have already joined here, the host can remove this copy of you from the lobby."));
+  } else {
+    a.append(el("p", null, "Get an alert when night falls, voting opens, someone is murdered or a letter arrives, even when the game is closed. No app to download."),
+      el("button", { class: "primary", type: "button", onclick: enablePush }, "Turn on alerts"),
+      el("p", { class: "muted", style: "font-size:.88rem" }, "Your phone will ask to allow notifications. Tap Allow."));
+  }
+  if (alertMsg) a.append(el("p", { class: "when-line" }, alertMsg));
+  a.append(el("details", null, el("summary", { class: "muted", style: "cursor:pointer" }, "Or use the ntfy app instead"),
     el("ol", { class: "rules" },
       el("li", null, "Install the free app ", el("b", null, "ntfy"), " from the App Store or Google Play."),
-      el("li", null, "In ntfy, tap + and subscribe to this topic: ", el("code", null, myTopic)),
-      el("li", null, "Tap Send a test below. You should get it within a few seconds.")),
-    el("div", { class: "row" },
-      el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(myTopic); } catch {} alertMsg = "Topic copied."; render(); } }, "Copy topic"),
-      el("button", { class: "small", type: "button", onclick: async () => { alertMsg = "Sending…"; render(); alertMsg = (await ntfyPost(myTopic, "Traitors Night", "Alerts work. You will hear from the castle.")) ? "Test sent. Check ntfy." : "Couldn't reach ntfy. Check your connection."; render(); } }, "Send a test")),
-    perm === "default" ? el("button", { class: "small ghost", type: "button", onclick: async () => { try { await Notification.requestPermission(); } catch {} render(); } }, "Also allow alerts in this browser") : null,
-    el("p", { class: "muted", style: "font-size:.88rem" }, (perm === "granted" ? "Browser alerts are on while this page is open in the background. " : "") +
-      "Alerts never say who the Traitors are. Keep your topic to yourself."),
-    alertMsg ? el("p", { class: "when-line" }, alertMsg) : null,
+      el("li", null, "In ntfy, tap + and subscribe to this topic: ", el("code", null, myTopic))),
+    el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(myTopic); } catch {} alertMsg = "Topic copied."; render(); } }, "Copy topic")),
+    el("p", { class: "muted", style: "font-size:.88rem" }, "Alerts never say who the Traitors are."),
     el("button", { class: "small ghost", type: "button", onclick: () => { alertsOpen = false; render(); } }, "Close"));
 }
 function openSheet() {
@@ -1810,6 +1899,7 @@ if (!window.crypto || !crypto.subtle) {
   homeErr = "This browser can't run the game's encryption. Open the link in Chrome or Safari over https.";
   render();
 } else {
+  if (pushState === "on") pushSub(false).catch(() => {});
   loadKeys().then(loadOwner).then(prepareOwnSig).then(() => {
     if (room) {
       try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
