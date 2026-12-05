@@ -400,6 +400,8 @@ function hostId() {
   if (!state) return null;
   const o = ownerPid();
   if (o) return o;
+  const lead = sorted().find(p => leadOk[p.name]);
+  if (lead) return lead.id;
   if (players.has(state.host)) return state.host;
   const s = sorted();
   return s.length ? s[0].id : null;
@@ -492,6 +494,7 @@ async function derive() {
     const k = id + "|" + p.own;
     if (p.own && !(k in ownerOk)) { try { ownerOk[k] = await subtle.verify(ECDSA_SIGN, ownerPub, unb64(p.own), ownMsg(room, id)); } catch { ownerOk[k] = false; } }
   }
+  for (const [, p] of players) if (!(p.name in leadOk)) leadOk[p.name] = LEADS.has(await seatOf(p.name));
   const g = G();
   if (!g) return;
   if (!myRole || myRole.gid !== g) {
@@ -568,6 +571,8 @@ function leave() {
 }
 const maxTraitors = n => Math.max(1, Math.min(3, Math.floor(n / 3)));
 const SEATS = new Set(["838450950bc9a2062006693a", "4c640d1d85b08b8e2f9db5de", "5f5dab28f80639b87cdd15e7", "ff40e18ae111caaca459bec0", "1c24f63ff8f8f95a0bfaccec", "bbf2836161f1a437e8158db8", "fb841573050c5f191b98ae56", "a013087c5da0bb3447e7b81f", "6a7507a6752ca23fdaf3fb18", "bee9f7489941a24a7e26db19", "42b531157ff8ecc806af1d7e"]);
+const LEADS = new Set(["838450950bc9a2062006693a", "4c640d1d85b08b8e2f9db5de", "5f5dab28f80639b87cdd15e7", "ff40e18ae111caaca459bec0", "1c24f63ff8f8f95a0bfaccec", "bbf2836161f1a437e8158db8", "fb841573050c5f191b98ae56"]);
+const leadOk = {};
 const seatOf = async name => (await sha("tn:" + String(name).normalize("NFC").trim().toLowerCase())).slice(0, 24);
 const MIN = 4;
 
