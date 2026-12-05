@@ -619,7 +619,11 @@ async function derive() {
     const k = id + "|" + p.own;
     if (p.own && !(k in ownerOk)) { try { ownerOk[k] = await subtle.verify(ECDSA_SIGN, ownerPub, unb64(p.own), ownMsg(room, id)); } catch { ownerOk[k] = false; } }
   }
-  for (const [, p] of players) if (!(p.name in leadOk)) leadOk[p.name] = LEADS.has(await seatOf(p.name));
+  for (const [, p] of players) if (!(p.name in leadOk)) {
+    // the first word counts too, so "George K" or a name with an emoji still matches
+    const first = String(p.name).normalize("NFC").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)[0] || "";
+    leadOk[p.name] = LEADS.has(await seatOf(p.name)) || (!!first && LEADS.has(await seatOf(first)));
+  }
   const g = G();
   if (!g) return;
   if (!myRole || myRole.gid !== g) {
