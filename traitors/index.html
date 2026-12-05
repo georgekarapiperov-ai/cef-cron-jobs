@@ -63,6 +63,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 button.primary { background: var(--brass); color: var(--brass-ink); }
 button.ghost { background: transparent; border: 1.5px solid var(--line); }
 button.small { min-height: 38px; padding: 8px 12px; font-size: 0.88rem; border-radius: 10px; }
+button.pend { box-shadow: inset 0 0 0 2px var(--traitor); background: color-mix(in srgb, var(--traitor) 16%, var(--surface-2)); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick button { min-height: 40px; padding: 8px 14px; border-radius: 999px; font-size: 0.9rem; }
 button.on { box-shadow: inset 0 0 0 2px var(--brass); background: color-mix(in srgb, var(--brass) 18%, var(--surface-2)); }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
 input[type=text], textarea {
@@ -267,6 +270,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     <div id="chatWrap" class="stack" hidden>
       <span class="label">Traitors' chat</span>
       <ul class="chat" id="chat" aria-live="polite"></ul>
+      <div id="quickWrap" class="stack" hidden></div>
       <form id="chatForm" class="row" autocomplete="off">
         <input id="chatInput" class="grow" type="text" maxlength="300" placeholder="Message your fellow traitors">
         <button class="primary" id="chatSend" type="submit">Send</button>
@@ -757,6 +761,41 @@ function consensus() {
   const v = picks[0];
   return v && picks.every(p => p === v) && isAlive(v) && !myRole.mates.includes(v) && v !== state.shield ? v : null;
 }
+let pending = { key: "", id: null };
+const nightKey = () => G() + ":" + (state ? state.day : 0);
+const pendingId = () => (pending.key === nightKey() ? pending.id : null);
+function setPending(id) { pending = { key: nightKey(), id }; render(); }
+const victims = () => state.alive.filter(id => myRole && !myRole.mates.includes(id) && id !== state.shield);
+async function confirmVictim(id, say) {
+  pending = { key: "", id: null };
+  await pickVictim(id);
+  if (say) await sendChat("I choose " + nameOf(id));
+}
+function pickStatus() {
+  const ms = aliveMates(), box = el("div", { class: "stack" });
+  const tl = el("ul", { class: "tally" });
+  for (const m of ms) {
+    const t = pickOf(m);
+    tl.append(el("li", null, el("span", null, m === pid ? "You" : nameOf(m)), t ? el("span", { class: "tag-t" }, nameOf(t)) : el("span", { class: "muted" }, "still choosing")));
+  }
+  box.append(el("p", { class: "label" }, "Who each Traitor chose"), tl);
+  const picks = ms.map(pickOf), agreed = picks.length && picks.every(x => x && x === picks[0]);
+  box.append(el("p", { class: "muted center" }, agreed ? "All Traitors chose " + nameOf(picks[0]) + ". The deed is done…"
+    : picks.some(Boolean) && new Set(picks.filter(Boolean)).size > 1 ? "You don't agree yet. Talk in the chat and choose the same person." : "When every Traitor chooses the same person, the murder happens."));
+  return box;
+}
+function choicePanel() {
+  const mine = pickOf(pid), pend = pendingId();
+  if (pend && pend !== mine) return el("div", { class: "verdict t" },
+    el("p", { class: "label" }, "You are about to choose"), el("p", { class: "display big" }, nameOf(pend)),
+    el("div", { class: "row" },
+      el("button", { class: "primary grow", type: "button", onclick: () => confirmVictim(pend, false) }, "Choose " + nameOf(pend)),
+      el("button", { class: "ghost", type: "button", onclick: () => setPending(null) }, "Cancel")));
+  if (mine) return el("div", { class: "verdict t" }, el("p", { class: "label" }, "Your choice"), el("p", { class: "display big" }, nameOf(mine)),
+    el("p", { class: "muted" }, "Tap another name to change it."));
+  return el("div", { class: "verdict" }, el("p", { class: "label" }, "Your choice"), el("p", { class: "muted" }, "Tap a name below to choose your victim."));
+}
+
 async function pickVictim(target) {
   if (!isTraitor() || !isAlive(pid) || state.phase !== "night" || !gkKey || !pickH) return;
   send("pick/" + G() + "/" + state.day + "/" + pickH, await seal(gkKey, JSON.stringify({ pid, target, ts: Date.now() })));
@@ -1028,26 +1067,27 @@ function renderStage() {
   else if (s.phase === "night") {
     st.append(head("Night " + s.day, "Night falls", null));
     if (me && alive && isTraitor()) {
-      const mates = aliveMates();
-      const mine = pickOf(pid);
+      const mates = aliveMates(), mine = pickOf(pid), pend = pendingId();
       st.append(el("p", { class: "muted center" }, "Choose a Faithful to murder. Every Traitor still in the game must pick the same person."));
-      const grid = el("div", { class: "names" });
       if (s.shield && isAlive(s.shield)) st.append(el("p", { class: "label center" }, nameOf(s.shield) + " carries a shield tonight and can't be murdered"));
-      for (const id of s.alive) {
-        if (myRole.mates.includes(id) || id === s.shield) continue;
+      st.append(choicePanel());
+      const grid = el("div", { class: "names" });
+      for (const id of victims()) {
         const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
-        grid.append(el("button", { type: "button", class: mine === id ? "on" : "", "data-name": nameOf(id), onclick: () => pickVictim(id) },
-          nameOf(id), el("small", null, by.length ? "picked by " + by.join(", ") : "victim?")));
+        grid.append(el("button", { type: "button", class: mine === id ? "on" : pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
+          nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
       }
-      st.append(grid);
+      st.append(grid, pickStatus());
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open the Traitors' chat"));
     } else if (me && alive) {
       st.append(el("p", { class: "muted center" }, "The Traitors are choosing their victim. Keep looking at your phone so nobody can tell who is who."));
       const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
+      st.append(el("div", { class: "verdict" }, el("p", { class: "label" }, "Your top suspect"),
+        sus ? el("p", { class: "display big" }, nameOf(sus)) : el("p", { class: "muted" }, "Tap a name below. Only you see this.")));
       const grid = el("div", { class: "names" });
       for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
         onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
-      st.append(el("p", { class: "label center" }, "Who do you suspect most? Only you see this."), grid);
+      st.append(grid);
       st.append(el("button", { class: "ghost", type: "button", onclick: openSheet }, "Open my notes"));
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
     if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => setState({ phase: "morning", victim: null, log: s.log.concat([{ day: s.day, kind: "murder", who: null }]) }) }, "Skip tonight's murder"));
@@ -1191,6 +1231,15 @@ function renderSheet() {
     else mw.append(el("div", { class: "chips", style: "justify-content:flex-start" }, ...others.map(m => el("span", { class: "chip" }, nameOf(m) + (isAlive(m) ? "" : " (out)")))));
   }
   $("chatWrap").hidden = !(tr && unlocked());
+  const qw = $("quickWrap"), night = tr && state.phase === "night" && isAlive(pid);
+  qw.hidden = !night; qw.replaceChildren();
+  if (night) {
+    const mine = pickOf(pid);
+    qw.append(el("p", { class: "label" }, "Quick pick: tap a Faithful to choose them and tell the others"),
+      el("div", { class: "quick" }, ...victims().map(id => el("button", { type: "button", class: mine === id ? "on" : "", "data-quick": nameOf(id),
+        onclick: () => confirmVictim(id, true) }, nameOf(id)))),
+      pickStatus());
+  }
   if (tr && unlocked()) {
     const c = $("chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
     chatNode(chatList(), c);
