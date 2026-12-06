@@ -260,6 +260,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       </div>
     </div>
 
+    <div class="banner row" id="moveNote" hidden><span class="grow" id="moveNoteTxt"></span><button class="small ghost" id="moveNoteX" type="button">OK</button></div>
     <div class="panel stack alerts" id="alerts" hidden></div>
 
     <div class="tiles" id="players" aria-label="Players"></div>
@@ -340,6 +341,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     <div id="notesWrap" class="stack" hidden>
       <label class="label" for="notes">Your private notes</label>
       <textarea id="notes" placeholder="Who is acting strange? Notes stay on this phone."></textarea>
+    </div>
+    <div id="moveWrap" class="stack" hidden>
+      <span class="label">Play on another phone</span>
+      <p class="muted">Opening the game in another browser, app or phone? Copy your move link and open it there. Your seat, role and notes go with you. Keep it secret: whoever opens it plays as you.</p>
+      <div class="row"><button class="small" id="moveBtn" type="button">Copy my move link</button><span class="muted" id="moveMsg"></span></div>
     </div>
   </div>
 </div>
@@ -444,6 +450,42 @@ if (!room && ((window.matchMedia && matchMedia("(display-mode: standalone)").mat
   const last = cleanRoom(store.get("lastRoom"));
   if (last && store.get("in:" + last)) { room = last; try { history.replaceState(null, "", location.pathname + "?room=" + room); } catch {} }
 }
+let moveNote = "", homeErr0 = "";
+// a move link (#move=...) carries a player's seat to this browser or phone
+const MOVE_SKIP = /^(state|push|owner)/;
+(() => {
+  const m = location.hash.match(/^#move=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  try {
+    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const d = JSON.parse(dec8.decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const r = cleanRoom(d.r);
+    if (d.v !== 1 || !r || !d.k || !d.k.pid || !d.k.key) throw new Error("bad");
+    for (const k in d.k) if (typeof d.k[k] === "string" && !MOVE_SKIP.test(k)) store.set(k, d.k[k]);
+    store.set("in:" + r, "1"); store.set("lastRoom", r);
+    room = r;
+    const q = new URLSearchParams(location.search); q.set("room", r);
+    try { history.replaceState(null, "", location.pathname + "?" + q.toString()); } catch {}
+    moveNote = "Welcome back, " + (clip(d.k.name, 16) || "player") + ". This phone now plays your seat. Don't keep playing on the old one.";
+  } catch { homeErr0 = "That move link is not valid."; }
+})();
+function moveLink() {
+  const k = {};
+  for (const n of ["pid", "key", "name", "av", "nt"]) { const v = store.get(n); if (v) k[n] = v; }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const full = localStorage.key(i); if (!full || !full.startsWith(SP)) continue;
+      const n = full.slice(SP.length);
+      if (MOVE_SKIP.test(n)) continue;
+      if (n.includes(":" + room + ":") || n === "t:" + room) k[n] = localStorage.getItem(full);
+    }
+  } catch {}
+  const bytes = enc8.encode(JSON.stringify({ v: 1, r: room, k }));
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  const q = new URLSearchParams(); q.set("room", room); if (params.get("broker")) q.set("broker", params.get("broker"));
+  return location.origin + location.pathname + "?" + q.toString() + "#move=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
 let myName = clip(store.get("name"), 16);
 const MAX = 15;
@@ -453,7 +495,7 @@ const NTFY = (params.get("ntfy") || "https://ntfy.sh").replace(/\/+$/, "");
 let myTopic = store.get("nt");
 if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); store.set("nt", myTopic); }
 
-let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = "";
+let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = homeErr0;
 let state = null;
 const players = new Map();
 const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {} };
@@ -1298,6 +1340,7 @@ function render() {
   if (!inRoom) { $("sheet").hidden = true; $("letter").hidden = true; return renderHome(); }
 
   $("roomCode").textContent = room;
+  $("moveNote").hidden = !moveNote; $("moveNoteTxt").textContent = moveNote;
   $("connDot").className = "dot" + (connected ? "" : " off");
   $("connText").textContent = connected ? "Online" : "Reconnecting";
   const phase = state ? state.phase : "lobby";
@@ -1808,6 +1851,7 @@ function renderSheet() {
   card.hidden = priv;
   $("sheetTitle").textContent = priv ? "Private page" : "Only for your eyes";
   $("chatLabel").textContent = priv ? "Chat" : "Traitors' chat";
+  $("moveWrap").hidden = priv;
   if (!myRole) {
     card.append(el("div", { class: "rolecard" },
       el("p", { class: "label" }, "Your role"),
@@ -1921,6 +1965,14 @@ $("chatForm").addEventListener("submit", e => {
   $("chatInput").value = "";
   sendChat(t);
 });
+$("moveBtn").addEventListener("click", async () => {
+  const link = moveLink(); let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true; } catch {}
+  if (!ok && navigator.share) { try { await navigator.share({ title: "My Traitors Night seat", url: link }); ok = true; } catch {} }
+  if (!ok) { const t = document.createElement("textarea"); t.value = link; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+  $("moveMsg").textContent = ok ? "Copied. Open it on the other phone or browser, then stop using this one." : "Couldn't copy on this phone.";
+});
+$("moveNoteX").addEventListener("click", () => { moveNote = ""; render(); });
 $("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G(), $("notes").value));
 
 let lastSig = "";
