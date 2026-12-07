@@ -260,6 +260,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       </div>
     </div>
 
+    <div class="banner row" id="moveNote" hidden><span class="grow" id="moveNoteTxt"></span><button class="small ghost" id="moveNoteX" type="button">OK</button></div>
     <div class="panel stack alerts" id="alerts" hidden></div>
 
     <div class="tiles" id="players" aria-label="Players"></div>
@@ -340,6 +341,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     <div id="notesWrap" class="stack" hidden>
       <label class="label" for="notes">Your private notes</label>
       <textarea id="notes" placeholder="Who is acting strange? Notes stay on this phone."></textarea>
+    </div>
+    <div id="moveWrap" class="stack" hidden>
+      <span class="label">Play on another phone</span>
+      <p class="muted">Opening the game in another browser, app or phone? Copy your move link and open it there. Your seat, role and notes go with you. Keep it secret: whoever opens it plays as you.</p>
+      <div class="row"><button class="small" id="moveBtn" type="button">Copy my move link</button><span class="muted" id="moveMsg"></span></div>
     </div>
   </div>
 </div>
@@ -444,6 +450,42 @@ if (!room && ((window.matchMedia && matchMedia("(display-mode: standalone)").mat
   const last = cleanRoom(store.get("lastRoom"));
   if (last && store.get("in:" + last)) { room = last; try { history.replaceState(null, "", location.pathname + "?room=" + room); } catch {} }
 }
+let moveNote = "", homeErr0 = "";
+// a move link (#move=...) carries a player's seat to this browser or phone
+const MOVE_SKIP = /^(state|push|owner)/;
+(() => {
+  const m = location.hash.match(/^#move=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+  try {
+    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    const d = JSON.parse(dec8.decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const r = cleanRoom(d.r);
+    if (d.v !== 1 || !r || !d.k || !d.k.pid || !d.k.key) throw new Error("bad");
+    for (const k in d.k) if (typeof d.k[k] === "string" && !MOVE_SKIP.test(k)) store.set(k, d.k[k]);
+    store.set("in:" + r, "1"); store.set("lastRoom", r);
+    room = r;
+    const q = new URLSearchParams(location.search); q.set("room", r);
+    try { history.replaceState(null, "", location.pathname + "?" + q.toString()); } catch {}
+    moveNote = "Welcome back, " + (clip(d.k.name, 16) || "player") + ". This phone now plays your seat. Don't keep playing on the old one.";
+  } catch { homeErr0 = "That move link is not valid."; }
+})();
+function moveLink() {
+  const k = {};
+  for (const n of ["pid", "key", "name", "av", "nt"]) { const v = store.get(n); if (v) k[n] = v; }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const full = localStorage.key(i); if (!full || !full.startsWith(SP)) continue;
+      const n = full.slice(SP.length);
+      if (MOVE_SKIP.test(n)) continue;
+      if (n.includes(":" + room + ":") || n === "t:" + room) k[n] = localStorage.getItem(full);
+    }
+  } catch {}
+  const bytes = enc8.encode(JSON.stringify({ v: 1, r: room, k }));
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  const q = new URLSearchParams(); q.set("room", room); if (params.get("broker")) q.set("broker", params.get("broker"));
+  return location.origin + location.pathname + "?" + q.toString() + "#move=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
 let myName = clip(store.get("name"), 16);
 const MAX = 15;
@@ -453,7 +495,7 @@ const NTFY = (params.get("ntfy") || "https://ntfy.sh").replace(/\/+$/, "");
 let myTopic = store.get("nt");
 if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); store.set("nt", myTopic); }
 
-let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = "";
+let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = homeErr0;
 let state = null;
 const players = new Map();
 const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {} };
@@ -699,7 +741,7 @@ async function derive() {
 /* ---------- pacing ---------- */
 // minutes for every timer; "3d" spreads the game over three days, "eve" fits one evening
 const PACE = {
-  "3d": { talk: [30, 60, 90, 120], talkDef: 60, vote: 30, night: 360, gap: 60, mission: 120, mres: 10, roles: 60, noreveal: 30, pause: 5 },
+  "3d": { talk: [30, 60, 90, 120], talkDef: 60, vote: 30, night: 120, gap: 60, mission: 120, mres: 10, roles: 60, noreveal: 30, pause: 5 },
   eve: { talk: [2, 5, 10, 15], talkDef: 5, vote: 5, night: 4, gap: 1, mission: 15, mres: 1, roles: 5, noreveal: 3, pause: 0.5 }
 };
 const paceOf = s => (s && s.pace === "eve" ? "eve" : "3d");
@@ -1169,6 +1211,8 @@ function startNight(extra) {
     + "The Traitors have until " + clockAt(nightEnds) + " to decide.");
   notify(everyone(), "The night is over", "Open the app to see who came down to breakfast.", nightEnds);
 }
+// the night's deadline; a night that started with a longer deadline is capped at the current night length
+const nEnd = s => s.nightEnds ? Math.min(s.nightEnds, (s.phaseAt || s.nightEnds) + mins(P().night)) : s.nightEnds;
 function plurality() {
   const cnt = {};
   for (const m of aliveMates()) { const t = pickOf(m); if (t && isAlive(t) && !myRole.mates.includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
@@ -1181,11 +1225,11 @@ function nightAuto(now) {
   const s = state, tag = G() + ":" + s.day + ":night:", mine = myOfferSent();
   if (mine && mine.day === s.day) {
     if (ansDone[mine.key]) return finishRecruit(mine, ansDone[mine.key].yes);
-    if (now >= s.nightEnds) due(tag + "end", () => endNight(null), true);
+    if (now >= nEnd(s)) due(tag + "end", () => endNight(null), true);
     return;
   }
   if (paceOf(s) === "eve") { const v = consensus(); if (v) return commitMurder(v); }
-  if (now >= s.nightEnds) due(tag + "end", () => commitMurder(plurality()), true);
+  if (now >= nEnd(s)) due(tag + "end", () => commitMurder(plurality()), true);
 }
 function commitMurder(victim) {
   // the shield saves its holder: everyone survives the night
@@ -1298,6 +1342,7 @@ function render() {
   if (!inRoom) { $("sheet").hidden = true; $("letter").hidden = true; return renderHome(); }
 
   $("roomCode").textContent = room;
+  $("moveNote").hidden = !moveNote; $("moveNoteTxt").textContent = moveNote;
   $("connDot").className = "dot" + (connected ? "" : " off");
   $("connText").textContent = connected ? "Online" : "Reconnecting";
   const phase = state ? state.phase : "lobby";
@@ -1359,7 +1404,7 @@ function renderLobby() {
   for (const b of $("tSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.t === t)); b.disabled = !host; }
   for (const b of $("pSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.p === pace)); b.disabled = !host; }
   $("paceNote").textContent = pace === "3d"
-    ? "Round table " + m + " min, then 30 min to vote, and each vote is shown with 30 seconds to explain it. The Traitors get 6 hours every night. That is about 2 round tables a day, so the game ends within 3 days, sooner if the Traitors are caught. Days never start between 23:00 and 9:00."
+    ? "Round table " + m + " min, then 30 min to vote, and each vote is shown with 30 seconds to explain it. The Traitors get 2 hours every night. That is about 2 round tables a day, so the game ends within 3 days, sooner if the Traitors are caught. Days never start between 23:00 and 9:00."
     : "Short timers for one evening together: " + m + " min round tables, 5 min to vote, 4 min nights.";
   [...$("mSeg").children].forEach((b, i) => { b.dataset.m = PC.talk[i]; b.textContent = PC.talk[i] + " min"; b.setAttribute("aria-pressed", String(PC.talk[i] === m)); b.disabled = !host; });
   const x = !(state && state.missions === false) ? "on" : "off";
@@ -1552,14 +1597,14 @@ function renderStage() {
     st.append(head("Night " + s.day, "Night falls", null));
     const rec = s.recruitNight === s.day;
     if (rec) st.append(el("div", { class: "banner" }, "Two Traitors have been found. Tonight, and only tonight, the last Traitor may recruit a Faithful instead of murdering. The chosen Faithful gets a secret letter and can say yes or no."));
-    if (s.nightEnds) st.append(el("p", { class: "label center" }, "The Traitors decide until " + clockAt(s.nightEnds)), timer(s.nightEnds, "sm", "Dawn…"));
+    if (s.nightEnds) st.append(el("p", { class: "label center" }, "The Traitors decide until " + clockAt(nEnd(s))), timer(nEnd(s), "sm", "Dawn…"));
     if (me && alive && isTraitor()) {
       const mates = aliveMates(), mine = pickOf(pid), pend = pendingId(), sentO = myOfferSent();
       const canRecruit = rec && mates.length === 1 && !s.recruitUsed;
       if (sentO && sentO.day === s.day) {
         st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "You chose to recruit"), el("p", { class: "display big" }, nameOf(sentO.target)),
           el("p", { class: "muted" }, "Your sealed letter has been delivered. " + nameOf(sentO.target) + " doesn't know who sent it. If they say yes, they join you. If they say no, nothing changes. Either way, nobody is murdered tonight.")));
-        st.append(autoNote("Waiting for the answer until " + clockAt(s.nightEnds) + "."));
+        st.append(autoNote("Waiting for the answer until " + clockAt(nEnd(s)) + "."));
       } else {
         if (canRecruit) {
           st.append(el("div", { class: "seg", style: "grid-template-columns:repeat(2,1fr)" },
@@ -1602,7 +1647,7 @@ function renderStage() {
       st.append(grid);
       st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Open private page"));
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
-    if (s.nightEnds && Date.now() >= s.nightEnds) st.append(autoNote("Dawn is breaking. The Traitors' decision arrives as soon as one of their phones is online."));
+    if (s.nightEnds && Date.now() >= nEnd(s)) st.append(autoNote("Dawn is breaking. The Traitors' decision arrives as soon as one of their phones is online."));
     if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => endNight(null) }, "Skip tonight's murder"));
     if (seesShield() && isAlive(s.shield)) st.append(el("p", { class: "muted center" }, (s.shield === pid ? "You carry" : nameOf(s.shield) + " carries") + " the secret shield tonight."));
   }
@@ -1737,7 +1782,7 @@ function renderLetter() {
       el("p", null, "Join us. Say yes and from this moment you are a Traitor: you win with the Traitors and choose the victims with them. Say no and you stay Faithful, and nothing changes."),
       el("p", null, "You will not learn who sent this letter unless you join. Tell no one."),
       el("p", { class: "sign" }, "— The Traitors"),
-      el("p", { class: "label center", style: "color:#6e1414" }, "Answer before " + clockAt(state.nightEnds)),
+      el("p", { class: "label center", style: "color:#6e1414" }, "Answer before " + clockAt(nEnd(state))),
       el("button", { class: "primary", type: "button", onclick: () => answerOffer(true) }, "Yes, I join the Traitors"),
       el("button", { class: "ghost", type: "button", style: "color:#2a1f14", onclick: () => answerOffer(false) }, "No, I stay Faithful"));
     else if (killed && !store.get("letter:" + room + ":" + G())) paper = el("div", { class: "paper" },
@@ -1808,6 +1853,7 @@ function renderSheet() {
   card.hidden = priv;
   $("sheetTitle").textContent = priv ? "Private page" : "Only for your eyes";
   $("chatLabel").textContent = priv ? "Chat" : "Traitors' chat";
+  $("moveWrap").hidden = priv;
   if (!myRole) {
     card.append(el("div", { class: "rolecard" },
       el("p", { class: "label" }, "Your role"),
@@ -1921,6 +1967,14 @@ $("chatForm").addEventListener("submit", e => {
   $("chatInput").value = "";
   sendChat(t);
 });
+$("moveBtn").addEventListener("click", async () => {
+  const link = moveLink(); let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true; } catch {}
+  if (!ok && navigator.share) { try { await navigator.share({ title: "My Traitors Night seat", url: link }); ok = true; } catch {} }
+  if (!ok) { const t = document.createElement("textarea"); t.value = link; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
+  $("moveMsg").textContent = ok ? "Copied. Open it on the other phone or browser, then stop using this one." : "Couldn't copy on this phone.";
+});
+$("moveNoteX").addEventListener("click", () => { moveNote = ""; render(); });
 $("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G(), $("notes").value));
 
 let lastSig = "";
