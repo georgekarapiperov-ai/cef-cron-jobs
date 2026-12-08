@@ -519,7 +519,9 @@ function hostId() {
   return ownerPid();
 }
 const isHost = () => hostId() === pid;
-const roleOf = id => verified[G() + "/" + id] || null;
+// a role is known when the player's phone revealed it (checked against the deal), or, if that phone is lost, when the host set it
+const roleOf = id => verified[G() + "/" + id] || (state && state.hostRoles && state.hostRoles[id]) || null;
+const hostSet = id => !verified[G() + "/" + id] && !!(state && state.hostRoles && state.hostRoles[id]);
 const isTraitor = () => !!(myRole && myRole.gid === G() && myRole.role === "traitor");
 const unlocked = () => !!(state && (state.nights || 0) >= 1);
 
@@ -884,6 +886,8 @@ function autoActions() {
     if (roleOf(s.out)) { const oc = outcome(); if (now >= nightAt(q)) due(tag + "next", () => (oc ? endGame(oc) : startNight())); }
     else if (now >= q.endAt + mins(P().noreveal)) due(tag + "next", () => startNight());
   } else if (s.phase === "night") {
+    const oc = s.hostRoles ? outcome() : "";
+    if (oc) return due(tag + "over", () => endGame(oc));
     if (isTraitor() && isAlive(pid)) nightAuto(now);
   } else if (s.phase === "morning") {
     const q = seqInfo();
@@ -899,6 +903,11 @@ const roleSeenAt = {};
 function nightAt(q) {
   if (!(q.key in roleSeenAt)) roleSeenAt[q.key] = Math.max(Date.now(), q.endAt);
   return roleSeenAt[q.key] + mins(P().pause);
+}
+function setLostRole(id, role) {
+  if (!isHost() || roleOf(id)) return;
+  if (!confirm("Set " + nameOf(id) + " as " + (role === "traitor" ? "a Traitor" : "Faithful") + "? Everyone will see it was set by the host.")) return;
+  setState({ hostRoles: Object.assign({}, state.hostRoles || {}, { [id]: role }) });
 }
 function endGame(oc) {
   setState({ phase: "over", winner: oc });
@@ -946,7 +955,7 @@ async function startGame() {
     }
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
     setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
-      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, host: hostId(),
+      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, host: hostId(),
       commits2: null, recruitUsed: false, recruitNight: null, tied: null });
     notify(list.map(p => p.id), "The game has begun", "The Traitors have been chosen. Open the app and read your role where nobody can see your screen.");
   } finally { acted.delete("start"); }
@@ -1433,6 +1442,14 @@ function renderStage() {
   const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + (hostId() ? nameOf(hostId()) : "the host") + " to " + txt + ".");
   if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
   const autoNote = txt => el("p", { class: "when-line" }, txt);
+  if (host && s.roster) {
+    const need = s.roster.map(r => r.id).filter(id => !roleOf(id) && (s.phase === "over" || (s.log || []).some(l => l.kind === "banish" && l.who === id)));
+    for (const id of need) st.append(el("div", { class: "panel stack" },
+      el("p", { class: "muted" }, nameOf(id) + "'s phone never revealed the role. If you know it, set it here (everyone sees that the host set it)."),
+      el("div", { class: "row" },
+        el("button", { class: "small", type: "button", onclick: () => setLostRole(id, "traitor") }, nameOf(id) + " was a Traitor"),
+        el("button", { class: "small ghost", type: "button", onclick: () => setLostRole(id, "faithful") }, nameOf(id) + " was Faithful"))));
+  }
   const sk = host ? skipInfo() : null;
   if (sk) st.append(el("div", { class: "skipbar" }, el("span", { class: "label" }, "Host"),
     el("button", { class: "small ghost", type: "button", onclick: skipPhase }, "⏭ " + sk.txt)));
@@ -1699,13 +1716,13 @@ function renderStage() {
     const winners = s.roster.filter(r => roleOf(r.id) === side);
     const wg = el("div", { class: "seats" });
     for (const r of winners) wg.append(el("div", { class: "seat" + (isAlive(r.id) ? "" : " empty") }, face(r.id, "sface"), r.id === pid ? "You" : r.name,
-      el("small", null, (side === "traitor" ? "Traitor" : "Faithful") + " · " + how(r.id))));
+      el("small", null, (side === "traitor" ? "Traitor" : "Faithful") + (hostSet(r.id) ? " (set by host)" : "") + " · " + how(r.id))));
     st.append(el("p", { class: "label" }, "The winners"), winners.length ? wg : el("p", { class: "muted center" }, "Revealing everyone's role…"));
     const tl = el("ul", { class: "tally" });
     for (const r of s.roster) {
       const role = roleOf(r.id);
       tl.append(el("li", null, el("span", null, r.name + (role === side ? " 🏆" : ""), el("small", { class: "muted" }, " · " + how(r.id))),
-        el("span", { class: role === "traitor" ? "tag-t" : role ? "tag-f" : "muted" }, role ? (role === "traitor" ? "Traitor" : "Faithful") : "…")));
+        el("span", { class: role === "traitor" ? "tag-t" : role ? "tag-f" : "muted" }, role ? (role === "traitor" ? "Traitor" : "Faithful") + (hostSet(r.id) ? " (set by host)" : "") : "…")));
     }
     st.append(el("p", { class: "label" }, "Everyone's role"), tl);
     const msgs = chatList();
@@ -1737,7 +1754,7 @@ function renderJournal() {
     } else if (l.kind === "banish") {
       const r = roleOf(l.who);
       const li = el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Banished"),
-        el("span", { class: "what" }, nameOf(l.who), " ", r ? el("span", { class: r === "traitor" ? "tag-t" : "tag-f" }, r === "traitor" ? "Traitor" : "Faithful") : null));
+        el("span", { class: "what" }, nameOf(l.who), " ", r ? el("span", { class: r === "traitor" ? "tag-t" : "tag-f" }, (r === "traitor" ? "Traitor" : "Faithful") + (hostSet(l.who) ? " (set by host)" : "")) : null));
       for (const rd of l.rounds || []) li.append(el("span", { class: "votes" }, (rd.round > 1 ? "Revote: " : "Vote: ") + Object.entries(rd.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t)).join(", ")));
       if (l.fate) li.append(el("span", { class: "votes" }, "Fate broke the tie."));
       ul.append(li);
