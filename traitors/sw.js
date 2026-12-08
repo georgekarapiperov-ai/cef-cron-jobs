@@ -11,6 +11,15 @@ self.addEventListener("push", e => {
   const title = ev === "subscription_expiring" ? "Traitors Night" : m.title || "Traitors Night";
   const body = ev === "subscription_expiring" ? "Open the game to keep your alerts on." : m.message || "Something happened in the castle. Open the game.";
   e.waitUntil((async () => {
+    // alerts from a finished or muted game are dropped (the page keeps the list in the "tn-mute" cache)
+    if (ev === "message" && m.click) {
+      try {
+        const u = new URL(m.click), r = u.searchParams.get("room"), g = u.searchParams.get("g");
+        const hit = await (await caches.open("tn-mute")).match("mute");
+        const mute = hit ? await hit.json() : {};
+        if (r && mute[r] && (!g || g === mute[r]) && m.title !== "Game over") return;
+      } catch {}
+    }
     // when the game is already on screen, the page itself shows what happened
     const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (wins.some(w => w.visibilityState === "visible" && w.focused)) return;

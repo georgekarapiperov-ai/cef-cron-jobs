@@ -766,13 +766,28 @@ function clockAt(t) {
 
 /* ---------- alerts ---------- */
 const roomLink = () => location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+// alerts of a finished or muted game are dropped by sw.js on this phone (it reads this list)
+async function muteList() { try { const c = await caches.open("tn-mute"); const r = await c.match("mute"); return { c, m: r ? await r.json() : {} }; } catch { return { c: null, m: {} }; } }
+async function muteGame(r, g) { const { c, m } = await muteList(); if (!c || m[r] === g) return; m[r] = g; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
+async function unmuteRoom(r) { const { c, m } = await muteList(); if (!c || !(r in m)) return; delete m[r]; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
+let mutedFor = null;
+function syncMute() {
+  if (!state || !state.gid || !room) return;
+  const key = room + ":" + state.gid + ":" + (state.phase === "over");
+  if (mutedFor === key) return;
+  mutedFor = key;
+  if (state.phase === "over") muteGame(room, state.gid);
+  else muteList().then(({ m }) => { if (m[room] && m[room] !== state.gid) unmuteRoom(room); });
+}
 function ntfyPost(topic, title, message, at) {
-  const body = { topic, title, message, click: roomLink(), tags: ["crossed_swords"] };
+  const g = state && state.gid ? "&g=" + encodeURIComponent(state.gid) : "";
+  const body = { topic, title, message, click: roomLink() + g, tags: ["crossed_swords"] };
   if (at && at - Date.now() > 20000) body.delay = String(Math.floor(at / 1000));
   try { return fetch(NTFY + "/", { method: "POST", body: JSON.stringify(body) }).then(r => r.ok).catch(() => false); } catch { return Promise.resolve(false); }
 }
 // push alerts reach phones even when the page is closed; they never say who the Traitors are
 function notify(ids, title, message, at) {
+  if (state && state.phase === "over" && title !== "Game over") return;
   for (const id of new Set(ids)) { const p = players.get(id); if (p && p.nt) ntfyPost(p.nt, title, message, at); }
 }
 const everyone = () => (state && state.roster ? state.roster.map(r => r.id) : sorted().map(p => p.id));
@@ -860,6 +875,7 @@ function due(key, fn, now) {
 }
 function autoActions() {
   if (!state || !state.gid || !joined) return;
+  syncMute();
   const g = state.gid, s = state, now = Date.now();
   const banishedMe = (s.log || []).some(l => l.kind === "banish" && l.who === pid) || (s.phase === "banished" && s.out === pid);
   if (myRole && myRole.gid === g && (banishedMe || s.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
@@ -1842,6 +1858,9 @@ function renderAlerts() {
       el("button", { class: "primary", type: "button", onclick: enablePush }, "Turn on alerts"),
       el("p", { class: "muted", style: "font-size:.88rem" }, "Your phone will ask to allow notifications. Tap Allow."));
   }
+  if (state && state.gid && state.phase !== "lobby") a.append(el("p", { class: "muted", style: "font-size:.88rem" },
+    state.phase === "over" ? "This game is over, so this phone no longer shows its alerts." : "Done with this game? ",
+    state.phase === "over" ? null : el("button", { class: "small ghost", type: "button", onclick: async () => { await muteGame(room, state.gid); alertMsg = "Alerts from this game are off on this phone. The next game turns them on again."; render(); } }, "Stop alerts from this game")));
   if (alertMsg) a.append(el("p", { class: "when-line" }, alertMsg));
   a.append(el("details", null, el("summary", { class: "muted", style: "cursor:pointer" }, "Or use the ntfy app instead"),
     el("ol", { class: "rules" },
