@@ -138,6 +138,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .avpick button { position: relative; padding: 0; min-height: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
 .avpick button.sel { box-shadow: 0 0 0 3px var(--brass), 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent); transform: scale(1.04); }
 .avpick button:disabled { opacity: 0.35; }
+.qrbox { background: #fff; padding: 12px; border-radius: 10px; width: min(100%, 240px); margin: 0 auto; }
+.qrbox svg { display: block; width: 100%; height: auto; }
+.photo-row { gap: 8px; flex-wrap: wrap; align-items: center; }
+.btnlike { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 999px; background: var(--brass); color: #1a120a; font-weight: 700; cursor: pointer; font-size: .9rem; }
+.btnlike.ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px var(--brass); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 10px; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .tile .pic { width: 100%; }
@@ -181,6 +186,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .vface { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; background: var(--surface-2); font-weight: 800; box-shadow: 0 0 0 2px var(--brass); }
 .clock.sm { font-size: clamp(2rem, 11vw, 2.8rem); }
 .when-line { text-align: center; font-weight: 700; color: var(--brass); }
+.plan { margin: 0; padding-left: 1.1rem; font-size: .9rem; display: grid; gap: 2px; }
+#dSeg button { font-size: .8rem; padding-left: 2px; padding-right: 2px; }
 .skipbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -4px 0 8px; }
 .skipbar .label { margin: 0; }
 .letter { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, #000 72%, transparent); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
@@ -225,8 +232,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
       <span class="label">Choose your portrait</span>
       <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
+      <div class="row photo-row">
+        <label class="small btnlike" for="selfieIn">Take a selfie</label>
+        <label class="small btnlike ghost" for="uploadIn">Upload a photo</label>
+        <span class="muted" id="photoMsg" style="font-size:.85rem"></span>
+      </div>
+      <input id="selfieIn" type="file" accept="image/*" capture="user" hidden>
+      <input id="uploadIn" type="file" accept="image/*" hidden>
       <button class="primary" id="joinBtn" type="submit">Create a room</button>
       <p class="err" id="homeErr" hidden></p>
+      <button class="ghost" id="installBtn" type="button" hidden>Install Traitors Night as an app</button>
       <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
     </form>
     <div id="codeJoin" class="stack">
@@ -273,14 +288,31 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
           <input id="shareLink" type="text" readonly aria-label="Room link">
           <button class="small" id="copyBtn" type="button">Copy</button>
         </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="small" id="shareBtn" type="button" hidden>Share the game</button>
+          <button class="small ghost" id="qrBtn" type="button">Show QR code</button>
+        </div>
+        <div id="qrBox" class="qrbox" hidden></div>
+        <p class="muted" style="font-size:.85rem">Anyone can play on any phone: open the link, no download. To get it like an app with alerts, install it to the home screen.</p>
       </div>
       <div class="stack">
         <span class="label">How long is the game?</span>
         <div class="seg" id="pSeg" style="grid-template-columns:repeat(2,1fr)">
-          <button type="button" data-p="3d" aria-pressed="false">Over 3 days</button>
+          <button type="button" data-p="3d" aria-pressed="false">Over several days</button>
           <button type="button" data-p="eve" aria-pressed="false">One evening</button>
         </div>
+        <div class="stack" id="daysWrap">
+          <span class="label">How many days do you want to play?</span>
+          <div class="seg" id="dSeg" style="grid-template-columns:repeat(5,1fr)">
+            <button type="button" data-d="1" aria-pressed="false">1 day</button>
+            <button type="button" data-d="2" aria-pressed="false">2 days</button>
+            <button type="button" data-d="3" aria-pressed="false">3 days</button>
+            <button type="button" data-d="4" aria-pressed="false">4 days</button>
+            <button type="button" data-d="5" aria-pressed="false">5 days</button>
+          </div>
+        </div>
         <p class="muted" id="paceNote" style="font-size:.88rem"></p>
+        <ul class="plan" id="planList"></ul>
       </div>
       <div class="stack">
         <span class="label">Traitors</span>
@@ -291,7 +323,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
         </div>
       </div>
       <div class="stack">
-        <span class="label">Round table time before each vote</span>
+        <span class="label" id="mLabel">Round table time before each vote</span>
         <div class="seg" id="mSeg" style="grid-template-columns:repeat(4,1fr)">
           <button type="button" data-m="2" aria-pressed="false">2 min</button>
           <button type="button" data-m="5" aria-pressed="false">5 min</button>
@@ -353,6 +385,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 <div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
 
 <script src="mqtt.min.js"></script>
+<script src="qrcode.js"></script>
 <script>
 (() => {
 "use strict";
@@ -498,7 +531,7 @@ if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); st
 let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = homeErr0;
 let state = null;
 const players = new Map();
-const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {} };
+const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {}, ph: {}, esc: {}, esc2: {}, rs: {}, ns: {}, npick: {} };
 let myRole = null, roleErr = false, gkKey = null, gkFor = null, pickH = null;
 const verified = {}, pickDec = {}, chatDec = {}, sent = new Set(), acted = new Set();
 let chatLoadedFor = null, sheetOpen = false, alertsOpen = false;
@@ -527,19 +560,24 @@ const unlocked = () => !!(state && (state.nights || 0) >= 1);
 
 /* ---------- portraits ---------- */
 const AV_N = 15;
+const PHOTO = 99; // "my own photo", painted in the castle style on this phone
+const okPhoto = d => typeof d === "string" && d.startsWith("data:image/jpeg;base64,") && d.length < 90000;
+let myPhoto = okPhoto(store.get("photo")) ? store.get("photo") : null;
 const avUrl = n => "avatars/a" + String(n).padStart(2, "0") + ".jpg";
 let myAv = Number(store.get("av")) || null;
-if (!(myAv >= 1 && myAv <= AV_N)) myAv = null;
+if (!((myAv >= 1 && myAv <= AV_N) || (myAv === PHOTO && myPhoto))) myAv = null;
+function photoOf(id) { if (id === pid && myPhoto) return myPhoto; const p = bag.ph[id]; return p && okPhoto(p.d) ? p.d : null; }
+function avSrc(id, n) { return n === PHOTO ? photoOf(id) : avUrl(n); }
 function avOf(id) {
   const r = state && state.roster && state.roster.find(x => x.id === id);
   if (r && r.av) return r.av;
   const p = players.get(id);
   return (p && p.av) || null;
 }
-function takenBy(n) { for (const [id, p] of players) if (id !== pid && p.av === n) return id; return null; }
+function takenBy(n) { if (n === PHOTO) return null; for (const [id, p] of players) if (id !== pid && p.av === n) return id; return null; }
 function face(id, cls) {
-  const n = avOf(id);
-  return n ? el("img", { class: cls || "face", src: avUrl(n), alt: "" }) : el("span", { class: (cls || "face") + " initial" }, nameOf(id).slice(0, 1).toUpperCase());
+  const n = avOf(id), src = n ? avSrc(id, n) : null;
+  return src ? el("img", { class: cls || "face", src, alt: "" }) : el("span", { class: (cls || "face") + " initial" }, nameOf(id).slice(0, 1).toUpperCase());
 }
 function bigFace(id, crossed) {
   return el("div", { class: "bigpic pop" + (crossed ? " out" : "") }, face(id, ""), crossed ? el("i", { class: "x" }) : null);
@@ -561,9 +599,17 @@ function renderWall() {
     w.append(el("div", { class: "wtile" + (f ? " out" : "") }, el("img", { src: avUrl(n), alt: owner ? nameOf(owner) : "" }),
       f ? el("i", { class: "x" }) : null, owner ? el("span", { class: "wn" }, nameOf(owner)) : null));
   }
+  const ids = state && state.roster && state.phase !== "lobby" ? state.roster.map(r => r.id) : [...players.keys()];
+  for (const id of ids) {
+    if (avOf(id) !== PHOTO || !photoOf(id)) continue;
+    const f = fate(id);
+    w.prepend(el("div", { class: "wtile" + (f ? " out" : "") }, el("img", { src: photoOf(id), alt: nameOf(id) }), f ? el("i", { class: "x" }) : null, el("span", { class: "wn" }, nameOf(id))));
+  }
 }
 function renderPicker() {
   const box = $("avPick"); box.replaceChildren();
+  if (myPhoto) box.append(el("button", { type: "button", role: "radio", "aria-checked": String(myAv === PHOTO), class: myAv === PHOTO ? "sel" : "", "aria-label": "Your photo",
+    onclick: () => { myAv = PHOTO; store.set("av", String(PHOTO)); homeErr = ""; render(); } }, el("img", { src: myPhoto, alt: "" }), el("span", { class: "wn" }, "You")));
   for (let n = 1; n <= AV_N; n++) {
     const t = takenBy(n);
     box.append(el("button", { type: "button", role: "radio", "aria-checked": String(myAv === n), "data-av": n, class: myAv === n ? "sel" : "", disabled: t ? "" : false,
@@ -608,6 +654,7 @@ function announce() {
   let t = Number(store.get("t:" + room));
   if (!t) { t = Date.now(); store.set("t:" + room, String(t)); }
   const me = { name: myName, t, pub: myKeys.pub, av: myAv, nt: myTopic };
+  if (myAv === PHOTO && myPhoto) send("ph/" + pid, { d: myPhoto });
   if (ownSig) me.own = ownSig;
   players.set(pid, me);
   send("p/" + pid, me);
@@ -623,7 +670,7 @@ function onPlayer(id, data) {
   if (!name || !isFinite(t)) return;
   const pub = data.pub && typeof data.pub.x === "string" && typeof data.pub.y === "string" ? pubOnly(data.pub) : null;
   const own = typeof data.own === "string" && data.own.length < 200 ? data.own : null;
-  const av = Number(data.av) >= 1 && Number(data.av) <= AV_N ? Number(data.av) : null;
+  const av = (Number(data.av) >= 1 && Number(data.av) <= AV_N) || Number(data.av) === PHOTO ? Number(data.av) : null;
   const nt = typeof data.nt === "string" && /^tn-[a-z0-9]{12,30}$/.test(data.nt) ? data.nt : null;
   players.set(id, { name, t, pub, own, av, nt });
 }
@@ -674,7 +721,7 @@ async function derive() {
     if (!myRole && box && state.dealerPub && myKeys) {
       try {
         const r = JSON.parse(await unseal(await aesFor(myKeys.priv, state.dealerPub), box));
-        myRole = { gid: g, role: r.role, salt: r.salt, gk: r.gk, mates: Array.isArray(r.mates) ? r.mates : [] };
+        myRole = { gid: g, role: r.role, salt: r.salt, gk: r.gk, mates: Array.isArray(r.mates) ? r.mates : [], nks: Array.isArray(r.nks) ? r.nks : [] };
         store.set("role:" + room + ":" + g, JSON.stringify(myRole));
       } catch { roleErr = true; }
     }
@@ -690,6 +737,8 @@ async function derive() {
     const h = await sha(r.role + ":" + r.salt);
     if ((state.commits && state.commits[id] === h) || (state.commits2 && state.commits2[id] === h)) verified[k] = r.role;
   }
+  await loadEscrow(g);
+  await rebuildRoles(g);
   if (gkKey && gkFor === g) {
     if (chatLoadedFor !== g) {
       chatLoadedFor = g;
@@ -726,7 +775,7 @@ async function derive() {
   if (myOffer && myOffer.key.startsWith(g + "/") && store.get("ans:" + room + ":" + myOffer.key) === "yes" && bag.welcome[myOffer.key] && !isTraitor()) {
     try {
       const w = JSON.parse(await unseal(await importGk(myOffer.ak), bag.welcome[myOffer.key]));
-      myRole = { gid: g, role: "traitor", salt: String(w.salt), gk: String(w.gk), mates: Array.isArray(w.mates) ? w.mates : [pid], recruited: true };
+      myRole = { gid: g, role: "traitor", salt: String(w.salt), gk: String(w.gk), mates: Array.isArray(w.mates) ? w.mates : [pid], nks: Array.isArray(w.nks) ? w.nks : [], recruited: true };
       store.set("role:" + room + ":" + g, JSON.stringify(myRole));
       gkFor = null; again = true;
       ping("Traitors Night", "You are now a Traitor.");
@@ -747,7 +796,17 @@ const PACE = {
   eve: { talk: [2, 5, 10, 15], talkDef: 5, vote: 5, night: 4, gap: 1, mission: 15, mres: 1, roles: 5, noreveal: 3, pause: 0.5 }
 };
 const paceOf = s => (s && s.pace === "eve" ? "eve" : "3d");
-const P = () => PACE[paceOf(state)];
+// "over several days": the timers come from a plan made for the number of days and players
+function makePlan(days, n, t) {
+  const d = Math.min(5, Math.max(1, days | 0 || 3));
+  const rounds = Math.max(2, Math.ceil((n - 2) / 2)), perDay = Math.ceil(rounds / d);
+  const B = Math.floor(14 * 60 / perDay); // active hours 9:00-23:00
+  const r5 = x => Math.max(5, Math.round(x / 5) * 5), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const night = clamp(r5(B * 0.4), 30, 480), mission = clamp(r5(B * 0.15), 10, 120), talk = clamp(r5(B * 0.25), 10, 180), vote = clamp(r5(B * 0.1), 5, 60);
+  const gap = clamp(r5(B - night - mission - talk - vote - 10), 5, 120);
+  return { days: d, rounds, perDay, mission, talk, vote, night, gap, talkDef: talk };
+}
+const P = () => { const b = PACE[paceOf(state)]; return state && state.plan && paceOf(state) === "3d" ? Object.assign({}, b, state.plan) : b; };
 const mins = m => m * 60000 * SCALE;
 const after = m => Date.now() + mins(m);
 const EXPLAIN = 30000;
@@ -877,6 +936,7 @@ function autoActions() {
   if (!state || !state.gid || !joined) return;
   syncMute();
   const g = state.gid, s = state, now = Date.now();
+  if (s.escK && myEsc) escrowRelease(s, now);
   const banishedMe = (s.log || []).some(l => l.kind === "banish" && l.who === pid) || (s.phase === "banished" && s.out === pid);
   if (myRole && myRole.gid === g && (banishedMe || s.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
   if (s.phase === "over" && isTraitor()) sendOnce("gk/" + g, { gk: myRole.gk });
@@ -900,11 +960,12 @@ function autoActions() {
     if (!q.done) return;
     if (!s.out) return due(tag + "revote", revote);
     if (roleOf(s.out)) { const oc = outcome(); if (now >= nightAt(q)) due(tag + "next", () => (oc ? endGame(oc) : startNight())); }
-    else if (now >= q.endAt + mins(P().noreveal)) due(tag + "next", () => startNight());
+    else if (now >= q.endAt + mins(P().noreveal) * (s.escK ? 3 : 1)) due(tag + "next", () => startNight());
   } else if (s.phase === "night") {
     const oc = s.hostRoles ? outcome() : "";
     if (oc) return due(tag + "over", () => endGame(oc));
     if (isTraitor() && isAlive(pid)) nightAuto(now);
+    else if (s.escK && now >= nEnd(s)) nightByBackup(s, tag, now);
   } else if (s.phase === "morning") {
     const q = seqInfo();
     if (!q.done) return;
@@ -914,6 +975,21 @@ function autoActions() {
   }
 }
 const nextDayAt = q => dayStartAt(q.endAt + mins(P().gap));
+// hand in backup pieces only when the game needs them
+function escrowRelease(s, now) {
+  const need = new Set();
+  for (const l of s.log || []) if (l.kind === "banish" && l.who && !roleOf(l.who) && !(s.phase === "banished" && s.out === l.who)) need.add(l.who);
+  if (s.phase === "banished" && s.out && !roleOf(s.out)) { const q = seqInfo(); if (q.done && now >= q.endAt + mins(P().noreveal)) need.add(s.out); }
+  if (s.phase === "over") for (const r of s.roster) if (!roleOf(r.id)) need.add(r.id);
+  for (const id of need) releaseRole(id);
+  if (s.phase === "night" && now >= nEnd(s)) releaseNight(s.day);
+}
+// the deadline passed and no Traitor phone ended the night: any phone can, from the backup
+function nightByBackup(s, tag, now) {
+  const g = G(), day = s.day;
+  if (Object.keys(bag.offer).some(k => k === g + "/" + day)) { if (now >= nEnd(s) + mins(P().noreveal)) due(tag + "bk", () => endNight(null)); return; }
+  nightChoice(g, day).then(v => { if (v !== undefined && state.phase === "night" && state.day === day && G() === g) due(tag + "bk", () => commitMurder(v)); });
+}
 // after a role is revealed everyone gets a few minutes to take it in before night falls
 const roleSeenAt = {};
 function nightAt(q) {
@@ -962,16 +1038,24 @@ async function startGame() {
     const traitors = shuffle(list.map(p => p.id)).slice(0, T);
     const dealer = await subtle.generateKey(ECDH, true, ["deriveKey"]);
     const dealerPub = pubOnly(await subtle.exportKey("jwk", dealer.publicKey));
-    const gk = randB64(32), commits = {};
+    const gk = randB64(32), commits = {}, secrets = {};
+    const nks = Array.from({ length: NIGHT_KEYS }, () => randB64(16));
     for (const p of list) {
       const role = traitors.includes(p.id) ? "traitor" : "faithful", salt = randB64(16);
-      const payload = JSON.stringify({ role, salt, gk: role === "traitor" ? gk : randB64(32), mates: role === "traitor" ? traitors : [] }).padEnd(900, " ");
+      const payload = JSON.stringify({ role, salt, gk: role === "traitor" ? gk : randB64(32), mates: role === "traitor" ? traitors : [],
+        nks: role === "traitor" ? nks : nks.map(() => randB64(16)) }).padEnd(1500, " ");
       send("role/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), payload));
       commits[p.id] = await sha(role + ":" + salt);
+      secrets[p.id] = role + ":" + salt;
     }
+    // backup: every role and every night key is split among the other phones, so a lost phone can't stall the game
+    const escK = escThreshold(list.length), ids = list.map(p => p.id);
+    const bundles = escSplit(ids, secrets, nks, escK);
+    for (const p of list) send("esc/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), JSON.stringify(bundles[p.id])));
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
     setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
-      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, host: hostId(),
+      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, escK, host: hostId(),
+      plan: paceOf(state) === "3d" ? makePlan(state.days || 3, list.length, T) : null,
       commits2: null, recruitUsed: false, recruitNight: null, tied: null });
     notify(list.map(p => p.id), "The game has begun", "The Traitors have been chosen. Open the app and read your role where nobody can see your screen.");
   } finally { acted.delete("start"); }
@@ -1028,7 +1112,37 @@ const MISSIONS = [
   ["Trivia of the room", "The group asks the team 4 questions about the people here (whose birthday is next, who has the oldest phone...). The team gets at least 3 right."],
   ["The one-minute speech", "One team member talks for 60 seconds on a topic the group picks, with no pause longer than 3 seconds, no repeating a word like 'um'. The rest of the team may feed them ideas."],
   ["Domino run", "The team stands 10 phones, books or cards in a line and topples them in one go. Two attempts in 2 minutes."],
-  ["Lie detector", "Each team member tells the group two truths and a lie. The group must fail to spot at least one of the lies for the team to win."]
+  ["Lie detector", "Each team member tells the group two truths and a lie. The group must fail to spot at least one of the lies for the team to win."],
+  ["The castle bell", "The group hides a spoon somewhere in the room. One team member searches while the rest of the team guides them only with the words warmer and colder. Find it in 90 seconds."],
+  ["Crypt of riddles", "The group reads out 4 riddles. The team may confer, but only one member answers each. At least 3 right, 30 seconds each."],
+  ["Shield wall", "The team stands shoulder to shoulder. The group tries to make any of them step out of line by talking only, for 60 seconds. Nobody may move a foot."],
+  ["The torch relay", "The team passes a full glass of water hand to hand around the room twice without spilling a drop, in 60 seconds."],
+  ["Banquet of names", "Each team member names a dish from a different country, in turn, for 3 full rounds. No repeats, 5 seconds per answer."],
+  ["The tower guard", "One team member stands still with eyes closed. The others have 30 seconds to build the tallest stack on their head (napkins, coasters). It must not fall."],
+  ["Secret ballot", "Without talking, every team member writes the number 1 to 5 on a napkin. If the total is exactly 12, the team wins. One try."],
+  ["The executioner's knot", "The team holds hands in a circle and the group tangles them. They must untangle into a circle again in 2 minutes without letting go."],
+  ["Portrait gallery", "The group picks 5 famous people. One team member describes each without saying the name. The team must guess 4 in 90 seconds."],
+  ["Count the coins", "The group drops a handful of coins in a cup and shows it for 5 seconds. The team guesses the total value within 10 percent."],
+  ["Banner of the realm", "The team draws a flag for the castle on a napkin in 60 seconds. The group votes yes or no: a majority yes wins."],
+  ["Silent orders", "One team member gets a 4-step task from the group in a whisper (for example: sit, clap, stand, wave). They mime it and the team must do it in order."],
+  ["The longest word", "The group picks a letter. Each team member says the longest word starting with it they can. The total letters must reach 30."],
+  ["Hall of echoes", "The group says a list of 8 random words once. The team must repeat at least 6 in any order within 30 seconds."],
+  ["The great escape", "The group gives the team a 3-digit code made of clues (for example, the number of legs on a spider). They have 2 minutes to crack it."],
+  ["Steady goblet", "Every team member walks across the room holding a full cup on a plate with one hand. Nobody may spill."],
+  ["Song of the bard", "The team sings 4 lines of a song the group picks, one line each in turn, without forgetting the words."],
+  ["Blindfold taste", "One team member tastes 3 things from the table with eyes closed. They must name at least 2."],
+  ["The duel of words", "One team member and one player picked by the group take turns naming words in a category. The first to pause 5 seconds loses. The team must win."],
+  ["Ring of fire", "The team names 15 things that are hot in 60 seconds, taking turns. No repeats."],
+  ["Knights in a row", "Without speaking, the team lines up by height with their eyes closed, in 60 seconds."],
+  ["The scroll", "The group reads a 25-word sentence once. The team must write it down from memory with no more than 3 mistakes."],
+  ["The midnight clock", "The group says a time. Each team member shows it with their arms as clock hands. The group decides if they are all right."],
+  ["Gold rush", "The group hides 5 small objects in plain sight. The team finds all 5 in 2 minutes."],
+  ["Trial by numbers", "The group asks 3 quick sums (for example, 17 times 4). The team answers each within 15 seconds, no phones."],
+  ["The jester's grin", "Each team member pulls the funniest face they can. The group votes on each: the team needs a laugh for at least half."],
+  ["Map room", "The group names 5 cities. The team says the country of each. At least 4 right."],
+  ["The vow of silence", "The team must get the group to say a secret word (whispered to the team) in 2 minutes, without saying it or spelling it."],
+  ["Archery of the realm", "Each team member throws a crumpled napkin into a cup or bowl from 2 metres. At least half must land in."],
+  ["The last word", "The team tells a story together, one sentence each in turn, for 3 rounds. Every sentence must start with the last word of the one before."],
 ];
 const teamSize = n => Math.max(2, Math.min(4, Math.round(n / 3)));
 // host only: move to the next phase on demand (never automatic)
@@ -1048,6 +1162,21 @@ function skipInfo() {
   }
   return null;
 }
+// host only: give the current phase more time
+const DL_FIELD = { mission: "mEnds", talk: "endsAt", vote: "voteEnds", night: "nightEnds" };
+function moreTimeOpts() {
+  if (!state || !DL_FIELD[state.phase] || !state[DL_FIELD[state.phase]]) return null;
+  return paceOf(state) === "eve" ? [2, 5] : [15, 60];
+}
+function addTime(m) {
+  const s = state, f = DL_FIELD[s.phase];
+  if (!isHost() || !f || !s[f]) return;
+  const cur = f === "nightEnds" ? nEnd(s) : s[f], next = Math.max(cur, Date.now()) + mins(m);
+  const patch = { [f]: next };
+  if (f === "nightEnds") patch.nightFree = true;
+  setState(patch);
+  notify(everyone(), "More time", "The host added " + (m >= 60 ? m / 60 + " hour" + (m > 60 ? "s" : "") : m + " minutes") + ". New deadline: " + clockAt(next) + ".");
+}
 function skipPhase() {
   const k = skipInfo(); if (!k || !isHost()) return;
   if (k.ask && !confirm(k.ask)) return;
@@ -1056,12 +1185,16 @@ function skipPhase() {
 function startDay(day) { if (state.missions === false) startTalk(day); else startMission(day); }
 function startMission(day) {
   const used = state.usedM || [];
-  let pool = MISSIONS.map((m, i) => i).filter(i => !used.includes(i));
-  if (!pool.length) pool = MISSIONS.map((m, i) => i);
+  // this phone remembers the missions of earlier games, so a new game starts with fresh ones
+  let past = []; try { past = JSON.parse(store.get("pastMissions") || "[]"); } catch {}
+  const all = MISSIONS.map((m, i) => i).filter(i => !used.includes(i));
+  let pool = all.filter(i => !past.includes(MISSIONS[i][0]));
+  if (!pool.length) { pool = all.length ? all : MISSIONS.map((m, i) => i); past = []; }
   const i = pool[rnd(pool.length)];
   const team = shuffle(state.alive).slice(0, Math.min(teamSize(state.alive.length), state.alive.length));
   const mEnds = after(P().mission);
   setState({ phase: "mission", day, mission: { i, team, worth: 1000, won: null }, usedM: used.concat([i]), shield: null, out: null, victim: null, mEnds });
+  store.set("pastMissions", JSON.stringify(past.concat([MISSIONS[i][0]]).slice(-Math.max(1, MISSIONS.length - 10))));
   notify(state.roster.map(r => r.id), "Day " + day + ": mission", (MISSIONS[i] || ["A mission"])[0] + ". Team: " + team.map(nameOf).join(", ") + ". Play it before " + clockAt(mEnds) + ".");
 }
 // a card goes under a random name, so nobody can tell whose card is a sabotage; a separate marker says who has played
@@ -1099,7 +1232,7 @@ const potText = n => (n || 0).toLocaleString("en-US") + " gold";
 
 /* ---------- day ---------- */
 function startTalk(day) {
-  const endsAt = after(state.talkMin || P().talkDef);
+  const endsAt = after((state.plan && paceOf(state) === "3d" && state.plan.talk) || state.talkMin || P().talkDef);
   setState({ phase: "talk", day, endsAt, out: null, victim: null, tied: null });
   notify(everyone(), "The round table is open", "Talk it out. The vote opens at " + clockAt(endsAt) + ".");
 }
@@ -1169,6 +1302,110 @@ function outcome() {
   return "";
 }
 
+/* ---------- backup (secret sharing) ---------- */
+// Each role and each night key is split into pieces (Shamir, GF(256)) held by the other phones. Any escK pieces
+// rebuild it; fewer show nothing. Phones only hand in their piece when the game needs it: a banished player whose
+// phone never revealed the role, or a night whose deadline passed while no Traitor phone was online.
+const NIGHT_KEYS = 30;
+const escThreshold = n => Math.max(2, Math.ceil((n - 1) / 3));
+const GEXP = new Uint8Array(512), GLOG = new Uint8Array(256);
+(() => { let x = 1; for (let i = 0; i < 255; i++) { GEXP[i] = x; GLOG[x] = i; x ^= x << 1; if (x & 256) x ^= 0x11b; } for (let i = 255; i < 512; i++) GEXP[i] = GEXP[i - 255]; })();
+const gmul = (a, b) => (a && b ? GEXP[GLOG[a] + GLOG[b]] : 0);
+const gdiv = (a, b) => (a ? GEXP[(GLOG[a] + 255 - GLOG[b]) % 255] : 0);
+function shamirSplit(bytes, xs, k) {
+  const out = xs.map(() => new Uint8Array(bytes.length));
+  const co = crypto.getRandomValues(new Uint8Array(bytes.length * (k - 1)));
+  for (let b = 0; b < bytes.length; b++) xs.forEach((x, i) => {
+    let y = 0, xp = 1;
+    for (let j = 0; j < k; j++) { y ^= gmul(j ? co[b * (k - 1) + j - 1] : bytes[b], xp); xp = gmul(xp, x); }
+    out[i][b] = y;
+  });
+  return out;
+}
+function shamirJoin(shares) {
+  const len = shares[0].y.length, out = new Uint8Array(len);
+  shares.forEach((si, i) => {
+    let l = 1;
+    shares.forEach((sj, j) => { if (i !== j) l = gmul(l, gdiv(sj.x, sj.x ^ si.x)); });
+    for (let b = 0; b < len; b++) out[b] ^= gmul(si.y[b], l);
+  });
+  return out;
+}
+// bundles[holder] = { r: { player: piece }, n: [piece of night key i] }; nobody holds a piece of their own secret
+function escSplit(ids, secrets, nks, k) {
+  const bundles = {}, xOf = id => ids.indexOf(id) + 1;
+  for (const id of ids) bundles[id] = { r: {}, n: [] };
+  for (const p in secrets) {
+    const hold = ids.filter(h => h !== p), parts = shamirSplit(enc8.encode(secrets[p]), hold.map(xOf), k);
+    hold.forEach((h, i) => bundles[h].r[p] = b64(parts[i]));
+  }
+  nks.forEach((nk, i) => { const parts = shamirSplit(unb64(nk), ids.map(xOf), k); ids.forEach((h, j) => bundles[h].n[i] = b64(parts[j])); });
+  return bundles;
+}
+let myEsc = null, myEsc2 = null, escFor = null;
+async function loadEscrow(g) {
+  if (escFor !== g) { escFor = g; myEsc = myEsc2 = null; try { const c = JSON.parse(store.get("esc:" + room + ":" + g) || "null"); if (c) { myEsc = c.e || null; myEsc2 = c.e2 || null; } } catch {} }
+  if (!myKeys || !state.escK) return;
+  let changed = false;
+  if (!myEsc && bag.esc[g + "/" + pid]) { try { myEsc = JSON.parse(await unseal(await aesFor(myKeys.priv, state.dealerPub), bag.esc[g + "/" + pid])); changed = true; } catch {} }
+  const e2 = bag.esc2[g + "/" + pid];
+  if (!myEsc2 && e2 && e2.epk) { try { myEsc2 = JSON.parse(await unseal(await aesFor(myKeys.priv, e2.epk), e2.box)); changed = true; } catch {} }
+  if (changed) store.set("esc:" + room + ":" + g, JSON.stringify({ e: myEsc, e2: myEsc2 }));
+}
+const xOfId = id => state.roster.findIndex(r => r.id === id) + 1;
+// hand in my piece of a lost player's role
+function releaseRole(id) {
+  if (!myEsc || !myEsc.r || !myEsc.r[id] || id === pid) return;
+  const m = { x: xOfId(pid), y: myEsc.r[id] };
+  if (myEsc2 && myEsc2.r && myEsc2.r[id]) m.y2 = myEsc2.r[id];
+  sendOnce("rs/" + G() + "/" + id + "/" + pid, m);
+}
+// hand in my piece of tonight's key once the deadline has passed
+function releaseNight(day) {
+  if (!myEsc || !myEsc.n || !myEsc.n[day - 1]) return;
+  sendOnce("ns/" + G() + "/" + day + "/" + pid, { x: xOfId(pid), y: myEsc.n[day - 1] });
+}
+const piecesFor = (pre, field) => {
+  const seen = new Set(), out = [];
+  for (const k in bag[pre.t]) if (k.startsWith(pre.p)) { const v = bag[pre.t][k]; if (v && v[field] && v.x > 0 && !seen.has(v.x)) { seen.add(v.x); try { out.push({ x: v.x, y: unb64(v[field]) }); } catch {} } }
+  return out;
+};
+async function rebuildRoles(g) {
+  if (!state.escK) return;
+  const ids = new Set();
+  for (const k in bag.rs) if (k.startsWith(g + "/")) ids.add(k.split("/")[1]);
+  for (const id of ids) {
+    if (verified[g + "/" + id]) continue;
+    const p1 = piecesFor({ t: "rs", p: g + "/" + id + "/" }, "y");
+    if (p1.length < state.escK) continue;
+    const s1 = dec8.decode(shamirJoin(p1.slice(0, state.escK)));
+    let role = null;
+    if (state.commits2 && state.commits2[id]) {
+      const p2 = piecesFor({ t: "rs", p: g + "/" + id + "/" }, "y2");
+      if (p2.length < state.escK) continue;
+      const s2 = dec8.decode(shamirJoin(p2.slice(0, state.escK)));
+      if (await sha(s2) === state.commits2[id] && s2.startsWith("traitor:")) role = "traitor";
+    }
+    if (!role) { const r = s1.split(":")[0]; if ((r === "traitor" || r === "faithful") && await sha(s1) === state.commits[id]) role = r; }
+    if (role) verified[g + "/" + id] = role;
+  }
+}
+// tonight's choice, read by any phone once enough pieces of the night key are in
+const nightDec = {};
+async function nightChoice(g, day) {
+  const key = g + "/" + day;
+  if (key in nightDec) return nightDec[key];
+  const ps = piecesFor({ t: "ns", p: key + "/" }, "y");
+  if (ps.length < state.escK) return undefined;
+  const nk = await importGk(b64(shamirJoin(ps.slice(0, state.escK))));
+  const cnt = {};
+  for (const k in bag.npick) if (k.startsWith(key + "/")) { try { const t = JSON.parse(await unseal(nk, bag.npick[k])).target; if (isAlive(t)) cnt[t] = (cnt[t] || 0) + 1; } catch {} }
+  const ids = Object.keys(cnt);
+  if (!ids.length) return (nightDec[key] = null);
+  const max = Math.max(...Object.values(cnt));
+  return (nightDec[key] = ids.filter(i => cnt[i] === max).sort((x, y) => fnv(g + ":" + day + x) - fnv(g + ":" + day + y))[0]);
+}
+
 /* ---------- night ---------- */
 function pickOf(id) {
   const pre = G() + "/" + state.day + "/";
@@ -1221,6 +1458,8 @@ function choicePanel() {
 async function pickVictim(target) {
   if (!isTraitor() || !isAlive(pid) || state.phase !== "night" || !gkKey || !pickH) return;
   send("pick/" + G() + "/" + state.day + "/" + pickH, await seal(gkKey, JSON.stringify({ pid, target, ts: Date.now() })));
+  const nk = myRole.nks && myRole.nks[state.day - 1];
+  if (nk && state.escK) send("npick/" + G() + "/" + state.day + "/" + pickH, await seal(await importGk(nk), JSON.stringify({ target, n: rid(6) }).padEnd(80, " ")));
 }
 // two Traitors found and one left: tonight only, the last Traitor may recruit instead of murdering
 function recruitTonight() {
@@ -1231,13 +1470,13 @@ function recruitTonight() {
 }
 function startNight(extra) {
   const rec = recruitTonight(), nightEnds = after(P().night);
-  setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, recruitNight: rec ? state.day : null }, extra || {}));
+  setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, nightFree: false, recruitNight: rec ? state.day : null }, extra || {}));
   notify(everyone(), "Night falls", (rec ? "Two Traitors have been found. Tonight only, the last Traitor may recruit a Faithful instead of murdering. " : "")
     + "The Traitors have until " + clockAt(nightEnds) + " to decide.");
   notify(everyone(), "The night is over", "Open the app to see who came down to breakfast.", nightEnds);
 }
 // the night's deadline; a night that started with a longer deadline is capped at the current night length
-const nEnd = s => s.nightEnds ? Math.min(s.nightEnds, (s.phaseAt || s.nightEnds) + mins(P().night)) : s.nightEnds;
+const nEnd = s => s.nightEnds && !s.nightFree ? Math.min(s.nightEnds, (s.phaseAt || s.nightEnds) + mins(P().night)) : s.nightEnds;
 function plurality() {
   const cnt = {};
   for (const m of aliveMates()) { const t = pickOf(m); if (t && isAlive(t) && !myRole.mates.includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
@@ -1300,13 +1539,19 @@ async function finishRecruit(mine, yes) {
   let patch = null;
   if (yes) {
     const salt = randB64(16), mates = myRole.mates.concat([mine.target]);
-    send("welcome/" + mine.key, await seal(await importGk(mine.ak), JSON.stringify({ gk: myRole.gk, mates, salt }).padEnd(700, " ")));
+    send("welcome/" + mine.key, await seal(await importGk(mine.ak), JSON.stringify({ gk: myRole.gk, mates, salt, nks: myRole.nks || [] }).padEnd(1500, " ")));
     myRole = Object.assign({}, myRole, { mates });
     store.set("role:" + room + ":" + G(), JSON.stringify(myRole));
     // a new commitment for every player alive, so nobody can tell which one is real
-    const c2 = Object.assign({}, state.commits2 || {});
-    for (const id of state.alive) c2[id] = await sha("x:" + randB64(16));
-    c2[mine.target] = await sha("traitor:" + salt);
+    const c2 = Object.assign({}, state.commits2 || {}), sec2 = {};
+    for (const id of state.alive) { sec2[id] = "x:" + randB64(16); c2[id] = await sha(sec2[id]); }
+    sec2[mine.target] = "traitor:" + salt; c2[mine.target] = await sha(sec2[mine.target]);
+    if (state.escK) {
+      // the backup for the new role holds every alive player (one real, the rest decoys), so no phone learns who was recruited
+      const ids = state.roster.map(r => r.id), b2 = escSplit(ids, sec2, [], state.escK), eph = await subtle.generateKey(ECDH, true, ["deriveKey"]);
+      const epk = pubOnly(await subtle.exportKey("jwk", eph.publicKey));
+      for (const id of ids) { const p = players.get(id); if (p && p.pub) send("esc2/" + G() + "/" + id, { epk, box: await seal(await aesFor(eph.privateKey, p.pub), JSON.stringify(b2[id])) }); }
+    }
     patch = { traitorCount: (state.traitorCount || 0) + 1, commits2: c2 };
   }
   endNight(null, patch);
@@ -1428,7 +1673,17 @@ function renderLobby() {
   const t = state ? state.traitors || 3 : 3, m = (state && state.talkMin) || PC.talkDef;
   for (const b of $("tSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.t === t)); b.disabled = !host; }
   for (const b of $("pSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.p === pace)); b.disabled = !host; }
-  $("paceNote").textContent = pace === "3d"
+  const days = (state && state.days) || 3, pl = makePlan(days, Math.max(n, 6), t);
+  for (const b of $("dSeg").children) { b.setAttribute("aria-pressed", String(+b.dataset.d === days)); b.disabled = !host; }
+  $("daysWrap").hidden = pace !== "3d"; $("mSeg").hidden = $("mLabel").hidden = pace === "3d";
+  const hm = x => x >= 60 ? (x % 60 ? Math.floor(x / 60) + " h " + (x % 60) + " min" : x / 60 + " h") : x + " min";
+  $("planList").hidden = pace !== "3d";
+  $("planList").replaceChildren(...(pace === "3d" ? [
+    el("li", null, el("b", null, "Up to " + pl.rounds + " rounds"), ", about " + pl.perDay + " a day for " + days + " day" + (days > 1 ? "s" : "") + " (" + Math.max(n, 6) + " players). The game ends sooner when every Traitor is caught."),
+    el("li", null, "Mission: " + hm(pl.mission)), el("li", null, "Round table: " + hm(pl.talk)), el("li", null, "Vote: " + hm(pl.vote) + ", each vote then shown with 30 s to explain"),
+    el("li", null, el("b", null, "Night: " + hm(pl.night)), " for the Traitors to murder"), el("li", null, "Break before the next day: " + hm(pl.gap)),
+    el("li", { class: "muted" }, "Days never start between 23:00 and 9:00. As host you can add time or skip any phase.")] : []));
+  if (pace === "3d") $("paceNote").textContent = ""; else $("paceNote").textContent = pace === "3d"
     ? "Round table " + m + " min, then 30 min to vote, and each vote is shown with 30 seconds to explain it. The Traitors get 2 hours every night. That is about 2 round tables a day, so the game ends within 3 days, sooner if the Traitors are caught. Days never start between 23:00 and 9:00."
     : "Short timers for one evening together: " + m + " min round tables, 5 min to vote, 4 min nights.";
   [...$("mSeg").children].forEach((b, i) => { b.dataset.m = PC.talk[i]; b.textContent = PC.talk[i] + " min"; b.setAttribute("aria-pressed", String(PC.talk[i] === m)); b.disabled = !host; });
@@ -1467,8 +1722,10 @@ function renderStage() {
         el("button", { class: "small ghost", type: "button", onclick: () => setLostRole(id, "faithful") }, nameOf(id) + " was Faithful"))));
   }
   const sk = host ? skipInfo() : null;
-  if (sk) st.append(el("div", { class: "skipbar" }, el("span", { class: "label" }, "Host"),
-    el("button", { class: "small ghost", type: "button", onclick: skipPhase }, "⏭ " + sk.txt)));
+  const more = host ? moreTimeOpts() : null;
+  if (sk || more) st.append(el("div", { class: "skipbar" }, el("span", { class: "label" }, "Host"),
+    ...(more || []).map(m => el("button", { class: "small ghost", type: "button", onclick: () => addTime(m) }, "+" + (m >= 60 ? m / 60 + " h" : m + " min"))),
+    sk ? el("button", { class: "small ghost", type: "button", onclick: skipPhase }, "⏭ " + sk.txt) : null));
   if (s.phase === "reveal") {
 
 
@@ -1618,7 +1875,8 @@ function renderStage() {
         } else {
           st.append(el("div", { class: "verdict" }, el("p", { class: "muted beat" },
             s.out === pid ? "Your role is being revealed to everyone…" : "Waiting for " + nameOf(s.out) + "'s phone to reveal their role. " + nameOf(s.out) + " got an alert to open the app.")));
-          st.append(autoNote("If the role isn't revealed by " + clockAt(q.endAt + mins(P().noreveal)) + ", night falls without it."));
+          st.append(autoNote(s.escK ? "If " + nameOf(s.out) + "'s phone stays offline, the other phones reveal the role after " + clockAt(q.endAt + mins(P().noreveal)) + "."
+            : "If the role isn't revealed by " + clockAt(q.endAt + mins(P().noreveal)) + ", night falls without it."));
           if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startNight() }, "Go to night without the reveal"));
         }
       }
@@ -1668,7 +1926,7 @@ function renderStage() {
           if (v) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMurder(v) }, "Murder " + nameOf(v) + " now"));
         }
       }
-      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Open private page"));
+      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Notes"));
     } else if (me && alive) {
       st.append(el("p", { class: "muted center" }, "The Traitors are choosing. Keep looking at your phone so nobody can tell who is who."));
       const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
@@ -1678,7 +1936,7 @@ function renderStage() {
       for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
         onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, face(id), nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
       st.append(grid);
-      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Open private page"));
+      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Notes"));
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
     if (s.nightEnds && Date.now() >= nEnd(s)) st.append(autoNote("Dawn is breaking. The Traitors' decision arrives as soon as one of their phones is online."));
     if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => endNight(null) }, "Skip tonight's murder"));
@@ -1887,7 +2145,7 @@ function renderSheet() {
   const tr = isTraitor(), priv = sheetMode === "private";
   // the private page shows only the chat or the notes, never the role
   card.hidden = priv;
-  $("sheetTitle").textContent = priv ? "Private page" : "Only for your eyes";
+  $("sheetTitle").textContent = priv ? "Notes" : "Only for your eyes";
   $("chatLabel").textContent = priv ? "Chat" : "Traitors' chat";
   $("moveWrap").hidden = priv;
   if (!myRole) {
@@ -1959,12 +2217,89 @@ function clearOldBots() {
 
 /* ---------- wiring ---------- */
 
+/* ---------- your own photo, painted in the castle style ---------- */
+async function paintPortrait(file) {
+  let img;
+  try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { img = await createImageBitmap(file); }
+  const W = img.width, H = img.height;
+  let side = Math.min(W, H) * 0.82, cx = W / 2, cy = H * (H > W ? 0.42 : 0.5);
+  try {
+    if ("FaceDetector" in window) {
+      const f = (await new FaceDetector({ fastMode: true, maxDetectedFaces: 1 }).detect(img))[0];
+      if (f) { const b = f.boundingBox; side = Math.min(Math.max(b.width, b.height) * 2.1, Math.min(W, H)); cx = b.x + b.width / 2; cy = b.y + b.height * 0.55; }
+    }
+  } catch {}
+  const sx = Math.min(Math.max(0, cx - side / 2), W - side), sy = Math.min(Math.max(0, cy - side / 2), H - side);
+  const S = 360, c = document.createElement("canvas"); c.width = c.height = S;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+  const src = x.getImageData(0, 0, S, S), d = src.data, out = x.createImageData(S, S), o = out.data, R = 2;
+  // oil-paint look (Kuwahara): each pixel takes the calmest of its four neighbouring squares
+  for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+    let best = Infinity, br = 0, bg = 0, bb = 0;
+    for (const [qx, qy] of [[-R, -R], [0, -R], [-R, 0], [0, 0]]) {
+      let n = 0, sr = 0, sg = 0, sb = 0, sl = 0, sl2 = 0;
+      for (let j = 0; j <= R; j++) for (let i = 0; i <= R; i++) {
+        const px = Math.min(S - 1, Math.max(0, xx + qx + i)), py = Math.min(S - 1, Math.max(0, yy + qy + j)), k = (py * S + px) * 4;
+        const r = d[k], g = d[k + 1], b = d[k + 2], l = r * 0.3 + g * 0.59 + b * 0.11;
+        sr += r; sg += g; sb += b; sl += l; sl2 += l * l; n++;
+      }
+      const v = sl2 / n - (sl / n) ** 2;
+      if (v < best) { best = v; br = sr / n; bg = sg / n; bb = sb / n; }
+    }
+    // warm candle light, a touch more contrast, softer colour, dark edges
+    const dx = (xx - S / 2) / (S / 2), dy = (yy - S * 0.45) / (S / 2), vig = Math.max(0.35, 1 - 0.55 * (dx * dx + dy * dy));
+    const l = br * 0.3 + bg * 0.59 + bb * 0.11, sat = 0.8, con = 1.15;
+    let r = l + (br - l) * sat, g = l + (bg - l) * sat, b = l + (bb - l) * sat;
+    r = (r - 128) * con + 128 + 14; g = (g - 128) * con + 128 + 4; b = (b - 128) * con + 128 - 16;
+    const k = (yy * S + xx) * 4, grain = (Math.random() - 0.5) * 8;
+    o[k] = Math.min(255, Math.max(0, r * vig + grain)); o[k + 1] = Math.min(255, Math.max(0, g * vig + grain)); o[k + 2] = Math.min(255, Math.max(0, b * vig + grain)); o[k + 3] = 255;
+  }
+  x.putImageData(out, 0, 0);
+  // a soft golden glow from the top, like the castle portraits
+  const gr = x.createRadialGradient(S * 0.5, S * 0.15, 10, S * 0.5, S * 0.4, S * 0.8);
+  gr.addColorStop(0, "rgba(255,200,120,0.18)"); gr.addColorStop(1, "rgba(40,20,5,0.25)");
+  x.fillStyle = gr; x.fillRect(0, 0, S, S);
+  const fin = document.createElement("canvas"); fin.width = fin.height = 240;
+  const fx = fin.getContext("2d"); fx.imageSmoothingQuality = "high"; fx.drawImage(c, 0, 0, 240, 240);
+  let q = 0.85, url = fin.toDataURL("image/jpeg", q);
+  while (url.length > 60000 && q > 0.4) { q -= 0.1; url = fin.toDataURL("image/jpeg", q); }
+  return url;
+}
+async function usePhoto(input) {
+  const f = input.files && input.files[0]; input.value = "";
+  if (!f) return;
+  $("photoMsg").textContent = "Painting your portrait…";
+  try {
+    const url = await paintPortrait(f);
+    myPhoto = url; store.set("photo", url); myAv = PHOTO; store.set("av", String(PHOTO));
+    $("photoMsg").textContent = "Your portrait is ready.";
+    if (joined) announce();
+  } catch { $("photoMsg").textContent = "That photo couldn't be used. Try another one."; }
+  render();
+}
+$("selfieIn").addEventListener("change", e => usePhoto(e.target));
+// installable app: Android/desktop show an Install button, iPhone gets the Add to Home Screen tip
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
+window.addEventListener("appinstalled", () => { installEvt = null; $("installBtn").hidden = true; });
+$("installBtn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $("installBtn").hidden = true; });
+if (navigator.share) $("shareBtn").hidden = false;
+$("shareBtn").addEventListener("click", async () => { try { await navigator.share({ title: "Traitors Night", text: "Join our game of Traitors Night", url: $("shareLink").value }); } catch {} });
+$("qrBtn").addEventListener("click", () => {
+  const box = $("qrBox");
+  if (!box.hidden) { box.hidden = true; $("qrBtn").textContent = "Show QR code"; return; }
+  try { const q = qrcode(0, "M"); q.addData($("shareLink").value); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch { box.textContent = "QR code unavailable."; }
+  box.hidden = false; $("qrBtn").textContent = "Hide QR code";
+});
+$("uploadIn").addEventListener("change", e => usePhoto(e.target));
 $("joinForm").addEventListener("submit", e => {
   e.preventDefault();
   const n = clip($("nameInput").value, 16);
   if (!n || !myKeys) return;
   const free = Array.from({ length: AV_N }, (x, i) => i + 1).filter(k => !takenBy(k));
-  if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); return; }
+  if (myAv === PHOTO && myPhoto) {} else if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); return; }
   myName = n; store.set("name", n);
   if (!room) {
     room = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join("");
@@ -1991,6 +2326,7 @@ $("copyBtn").addEventListener("click", async () => {
 $("pSeg").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b && isHost() && state.phase === "lobby") setState({ pace: b.dataset.p, talkMin: PACE[b.dataset.p].talkDef }); });
 $("bellBtn").addEventListener("click", () => { alertsOpen = !alertsOpen; alertMsg = ""; render(); });
 $("tSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && isHost() && state.phase === "lobby") setState({ traitors: +b.dataset.t }); });
+$("dSeg").addEventListener("click", e => { const b = e.target.closest("button[data-d]"); if (b && isHost() && state.phase === "lobby") setState({ days: +b.dataset.d }); });
 $("mSeg").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b && isHost() && state.phase === "lobby") setState({ talkMin: +b.dataset.m }); });
 $("xSeg").addEventListener("click", e => { const b = e.target.closest("button[data-x]"); if (b && isHost() && state.phase === "lobby") setState({ missions: b.dataset.x === "on" }); });
 $("startBtn").addEventListener("click", startGame);
