@@ -138,6 +138,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .avpick button { position: relative; padding: 0; min-height: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
 .avpick button.sel { box-shadow: 0 0 0 3px var(--brass), 0 0 18px color-mix(in srgb, var(--brass) 60%, transparent); transform: scale(1.04); }
 .avpick button:disabled { opacity: 0.35; }
+.shareico { display: inline-grid; place-items: center; width: 1.4em; height: 1.4em; border-radius: 5px; background: #2a1f14; color: #efe4cc; font-size: .8em; }
+#installGuide .rules { margin: 0; padding-left: 1.2rem; display: grid; gap: 8px; color: #2a1f14; }
+#installGuide .muted { color: #5a4a3a; }
+#installGuide b, #installGuide p, #installGuide li { color: #2a1f14; }
+#installGuide .muted { color: #5a4a3a; }
 .qrbox { background: #fff; padding: 12px; border-radius: 10px; width: min(100%, 240px); margin: 0 auto; }
 .qrbox svg { display: block; width: 100%; height: auto; }
 .photo-row { gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -241,7 +246,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <input id="uploadIn" type="file" accept="image/*" hidden>
       <button class="primary" id="joinBtn" type="submit">Create a room</button>
       <p class="err" id="homeErr" hidden></p>
-      <button class="ghost" id="installBtn" type="button" hidden>Install Traitors Night as an app</button>
+      <button class="ghost" id="installBtn" type="button" hidden>📲 Install the app</button>
       <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
     </form>
     <div id="codeJoin" class="stack">
@@ -294,6 +299,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
         </div>
         <div id="qrBox" class="qrbox" hidden></div>
         <p class="muted" style="font-size:.85rem">Anyone can play on any phone: open the link, no download. To get it like an app with alerts, install it to the home screen.</p>
+        <button class="small ghost" id="installBtn2" type="button">📲 Install the app</button>
       </div>
       <div class="stack">
         <span class="label">How long is the game?</span>
@@ -383,6 +389,13 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 </div>
 
 <div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
+<div class="letter" id="installGuide" hidden role="dialog" aria-modal="true" aria-labelledby="igTitle">
+  <div class="paper stack" style="font-family:inherit">
+    <h2 id="igTitle" style="margin:0">Install Traitors Night</h2>
+    <div id="igBody" class="stack"></div>
+    <button class="primary" id="igClose" type="button">Got it</button>
+  </div>
+</div>
 
 <script src="mqtt.min.js"></script>
 <script src="qrcode.js"></script>
@@ -2218,6 +2231,24 @@ function clearOldBots() {
 /* ---------- wiring ---------- */
 
 /* ---------- your own photo, painted in the castle style ---------- */
+// the AI painter (see ai/worker.js); without it the phone paints the photo itself
+const AI_URL = params.get("ai") || store.get("aiUrl") || "";
+let lastCrop = null;
+async function aiPortrait(b64jpg) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+  try {
+    const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: b64jpg }), signal: ctl.signal });
+    const j = await r.json();
+    if (!r.ok || !j.image) throw new Error(j.detail || j.error || "AI failed");
+    const im = await createImageBitmap(await (await fetch("data:" + (j.mime || "image/png") + ";base64," + j.image)).blob());
+    const c = document.createElement("canvas"); c.width = c.height = 240;
+    const s = Math.min(im.width, im.height), x = c.getContext("2d"); x.imageSmoothingQuality = "high";
+    x.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 240, 240);
+    let q = 0.86, url = c.toDataURL("image/jpeg", q);
+    while (url.length > 60000 && q > 0.4) { q -= 0.1; url = c.toDataURL("image/jpeg", q); }
+    return url;
+  } finally { clearTimeout(t); }
+}
 async function paintPortrait(file) {
   let img;
   try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { img = await createImageBitmap(file); }
@@ -2230,6 +2261,10 @@ async function paintPortrait(file) {
     }
   } catch {}
   const sx = Math.min(Math.max(0, cx - side / 2), W - side), sy = Math.min(Math.max(0, cy - side / 2), H - side);
+  // the square around the face, sent to the AI painter when it is set up
+  const sq = document.createElement("canvas"); sq.width = sq.height = 768;
+  sq.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, 768, 768);
+  lastCrop = sq.toDataURL("image/jpeg", 0.88).split(",")[1];
   const S = 360, c = document.createElement("canvas"); c.width = c.height = S;
   const x = c.getContext("2d", { willReadFrequently: true });
   x.drawImage(img, sx, sy, side, side, 0, 0, S, S);
@@ -2273,18 +2308,50 @@ async function usePhoto(input) {
   try {
     const url = await paintPortrait(f);
     myPhoto = url; store.set("photo", url); myAv = PHOTO; store.set("av", String(PHOTO));
-    $("photoMsg").textContent = "Your portrait is ready.";
+    $("photoMsg").textContent = AI_URL ? "✨ The AI is painting your portrait (about 15 seconds)…" : "Your portrait is ready.";
     if (joined) announce();
+    render();
+    if (AI_URL && lastCrop) {
+      const mine = lastCrop;
+      try {
+        const ai = await aiPortrait(mine);
+        if (lastCrop === mine) { myPhoto = ai; store.set("photo", ai); $("photoMsg").textContent = "Your AI portrait is ready."; if (joined) announce(); }
+      } catch { if (lastCrop === mine) $("photoMsg").textContent = "The AI painter is busy, so this phone painted it. Try again later for the AI version."; }
+    }
   } catch { $("photoMsg").textContent = "That photo couldn't be used. Try another one."; }
   render();
 }
 $("selfieIn").addEventListener("change", e => usePhoto(e.target));
 // installable app: Android/desktop show an Install button, iPhone gets the Add to Home Screen tip
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// install: Android/desktop Chrome can show the real prompt; iPhone only installs via Share > Add to Home Screen, so we show the steps
 let installEvt = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("installBtn").hidden = false; });
+const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Viber|Line\/|Messenger|MicroMessenger|Snapchat|TikTok|Telegram/i.test(navigator.userAgent);
+const isAndroid = /Android/i.test(navigator.userAgent);
+$("installBtn").hidden = standalone;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 window.addEventListener("appinstalled", () => { installEvt = null; $("installBtn").hidden = true; });
-$("installBtn").addEventListener("click", async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; $("installBtn").hidden = true; });
+function installSteps() {
+  const li = (...k) => el("li", null, ...k), b = t => el("b", null, t);
+  const link = location.origin + location.pathname;
+  if (inAppBrowser) return [el("p", null, "You opened the game inside another app (like WhatsApp or Instagram). It can't be installed from here."),
+    el("ol", { class: "rules" }, li("Tap the ", b("⋯"), " or ", b("Share"), " menu of this app."), li("Choose ", b(isIOS ? "Open in Safari" : "Open in Chrome"), " (or Open in browser)."), li("Then tap ", b("📲 Install the app"), " again.")),
+    el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(link); } catch {} $("igCopied").textContent = "Link copied. Paste it in " + (isIOS ? "Safari" : "Chrome") + "."; } }, "Copy the game link"), el("p", { class: "muted", id: "igCopied" })];
+  if (isIOS) return [el("p", null, "On iPhone it takes 3 taps. No App Store needed:"),
+    el("ol", { class: "rules" },
+      li("Tap the ", b("Share"), " button ", el("span", { class: "shareico", "aria-hidden": "true" }, "⬆︎"), " in Safari (at the bottom, or at the top on iPad). On newer iPhones tap ", b("⋯"), " first, then ", b("Share"), "."),
+      li("Scroll down and tap ", b("Add to Home Screen"), ". If you don't see it, tap ", b("More"), " or ", b("Edit Actions"), " to find it."),
+      li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
+    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your room again there (or use your move link from My role). Then tap Alerts to turn on notifications.")];
+  return [el("p", null, "In Chrome:"), el("ol", { class: "rules" }, li("Tap the ", b("⋮"), " menu at the top right."), li("Tap ", b("Install app"), " or ", b("Add to Home screen"), "."), li("Tap ", b("Install"), ". Open Traitors from your home screen."))];
+}
+$("installBtn").addEventListener("click", async () => {
+  if (installEvt && !inAppBrowser) { installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; return; }
+  $("igBody").replaceChildren(...installSteps()); $("installGuide").hidden = false;
+});
+$("installBtn2").hidden = standalone;
+$("installBtn2").addEventListener("click", () => $("installBtn").click());
+$("igClose").addEventListener("click", () => { $("installGuide").hidden = true; });
 if (navigator.share) $("shareBtn").hidden = false;
 $("shareBtn").addEventListener("click", async () => { try { await navigator.share({ title: "Traitors Night", text: "Join our game of Traitors Night", url: $("shareLink").value }); } catch {} });
 $("qrBtn").addEventListener("click", () => {

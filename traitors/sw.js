@@ -40,3 +40,20 @@ self.addEventListener("notificationclick", e => {
     return self.clients.openWindow(url);
   })());
 });
+
+// the game files: always fresh from the network, the last copy kept for when the signal drops
+self.addEventListener("fetch", e => {
+  const r = e.request;
+  if (r.method !== "GET" || new URL(r.url).origin !== self.location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const res = await fetch(r);
+      if (res && res.ok) { const c = await caches.open("tn-app"); c.put(r, res.clone()).catch(() => {}); }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(r, { ignoreSearch: r.mode === "navigate" });
+      if (hit) return hit;
+      throw err;
+    }
+  })());
+});
