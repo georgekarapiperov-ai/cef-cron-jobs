@@ -2343,6 +2343,10 @@ function installSteps() {
       li("Scroll down and tap ", b("Add to Home Screen"), ". If you don't see it, tap ", b("More"), " or ", b("Edit Actions"), " to find it."),
       li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
     el("p", { class: "muted" }, "The home-screen app has its own memory, so join your room again there (or use your move link from My role). Then tap Alerts to turn on notifications.")];
+  if (/SamsungBrowser/i.test(navigator.userAgent)) return [el("p", null, "In Samsung Internet:"), el("ol", { class: "rules" },
+    li("Tap the ", b("≡"), " menu (three lines) at the bottom right."), li("Tap ", b("Add page to"), ", then ", b("Home screen"), ". (If you see ", b("Install"), " or a ", b("⬇"), " icon in the address bar, you can tap that instead.)"),
+    li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
+    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your room again there (or use your move link from My role). Then tap Alerts to turn on notifications.")];
   return [el("p", null, "In Chrome:"), el("ol", { class: "rules" }, li("Tap the ", b("⋮"), " menu at the top right."), li("Tap ", b("Install app"), " or ", b("Add to Home screen"), "."), li("Tap ", b("Install"), ". Open Traitors from your home screen."))];
 }
 $("installBtn").addEventListener("click", async () => {
