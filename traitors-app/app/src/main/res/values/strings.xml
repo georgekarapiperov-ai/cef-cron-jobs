@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Traitors Night</string>
+    <string name="ch_game">Game alerts</string>
+    <string name="ch_game_txt">Night falls, voting opens, somebody was murdered</string>
+    <string name="ch_run">Listening for alerts</string>
+    <string name="ch_run_txt">Keeps alerts working while the game is closed. You can hide this one.</string>
+    <string name="run_txt">Alerts are on</string>
+    <string name="move_title">Move a seat into this app?</string>
+    <string name="move_txt">This link carries a player\'s seat, role and notes. It takes the place of the player this app has now. Only go on if it is your own link.</string>
+    <string name="move_yes">Move it here</string>
+    <string name="cancel">Cancel</string>
+    <string name="no_webview">This phone can\'t show the game. Update \"Android System WebView\" and \"Chrome\" in the Play Store, then open the game again.</string>
+    <string name="pick">Choose a picture</string>
+</resources>

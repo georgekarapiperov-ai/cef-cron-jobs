@@ -1,0 +1,99 @@
+name: Traitors Night Android app
+# Every push: builds the app and plays through it on an Android emulator.
+# On main it then publishes TraitorsNight.apk, and the update that phones with the app load by themselves,
+# to the release "traitors-app".
+on:
+  push:
+    branches: [main, "claude/coin-flip-guessing-game-8od55u"]
+    paths: ["traitors/**", "traitors-app/**", ".github/workflows/traitors-app.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: traitors-app-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+  # the key file is what is secret (see traitors-app/README.md); this only satisfies the file format
+  RELEASE_KEY_PASS: traitors-night
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: traitors-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Put the game into the app
+        run: ./prepare.sh
+      - name: Build (the release with a key that is thrown away)
+        run: |
+          export RELEASE_KEY_FILE="$RUNNER_TEMP/throwaway.p12"
+          keytool -genkeypair -keystore "$RELEASE_KEY_FILE" -storetype PKCS12 -storepass "$RELEASE_KEY_PASS" -alias traitors -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Throwaway"
+          ./gradlew --no-daemon assembleDebug assembleRelease lintRelease
+          ls -la app/build/outputs/apk/*/*.apk
+      - name: An update for the test phone
+        run: |
+          cp -r app/src/main/assets/web "$RUNNER_TEMP/web"
+          sed -i 's#<script src="mqtt.min.js">#<script>window.__fromUpdate = 1</script>&#' "$RUNNER_TEMP/web/index.html"
+          grep -q __fromUpdate "$RUNNER_TEMP/web/index.html"
+          DEBUG_KEY=$(find "$HOME" -name debug.keystore -path '*.android*' 2>/dev/null | head -1)
+          ./release.sh $((BUILD_NUMBER + 1)) "$RUNNER_TEMP/web" "$DEBUG_KEY" android androiddebugkey "$RUNNER_TEMP/release"
+          cd test && npm ci --no-audit --no-fund
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Play through the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
+          working-directory: traitors-app
+          script: node test/run.js app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/release"
+
+  publish:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults: { run: { working-directory: traitors-app } }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: The app's signing key
+        env:
+          KEY_SECRET: ${{ secrets.TRAITORS_KEY_P12 }}
+        run: ./signing-key.sh "$RUNNER_TEMP/key.p12" && echo "RELEASE_KEY_FILE=$RUNNER_TEMP/key.p12" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          ./prepare.sh
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk out/TraitorsNight.apk
+          ./release.sh "$BUILD_NUMBER" app/src/main/assets/web "$RELEASE_KEY_FILE" "$RELEASE_KEY_PASS" traitors out
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose out/TraitorsNight.apk | head -6
+      - name: Publish
+        run: |
+          TAG=traitors-app
+          gh release view $TAG --repo "$REPO" >/dev/null 2>&1 || gh release create $TAG --repo "$REPO" --target "$GITHUB_SHA" --latest=false --title "Traitors Night for Android" --notes-file RELEASE_NOTES.md
+          # version.json goes last: phones only look at files that are already there
+          gh release upload $TAG --repo "$REPO" --clobber out/web-"$BUILD_NUMBER".zip
+          gh release upload $TAG --repo "$REPO" --clobber out/TraitorsNight.apk
+          gh release upload $TAG --repo "$REPO" --clobber out/version.json
+          gh release view $TAG --repo "$REPO" --json assets --jq '.assets[].name' | grep '^web-' | grep -vx "web-$BUILD_NUMBER.zip" | while read -r f; do gh release delete-asset $TAG "$f" --repo "$REPO" --yes; done
+          curl -fsSL "https://github.com/$REPO/releases/download/$TAG/version.json"
