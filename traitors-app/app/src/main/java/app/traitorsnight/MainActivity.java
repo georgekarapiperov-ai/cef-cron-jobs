@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
             if (topic == null || !topic.matches("tn-[a-z0-9]{12,30}") || ntfy == null || !(ntfy.startsWith("https://") || BuildConfig.DEBUG)) return;
             SharedPreferences p = Prefs.of(MainActivity.this);
             SharedPreferences.Editor e = p.edit().putBoolean("alerts", true).putString("ntfy", ntfy);
-            if (!topic.equals(p.getString("topic", null))) e.putString("topic", topic).remove("last");
+            if (!topic.equals(p.getString("topic", null)) || !ntfy.equals(p.getString("ntfy", null))) e.putString("topic", topic).remove("last");
             if (ask) e.remove("last");
             e.commit();
             runOnUiThread(() -> {

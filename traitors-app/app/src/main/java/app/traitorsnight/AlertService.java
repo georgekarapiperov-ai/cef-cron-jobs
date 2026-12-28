@@ -129,6 +129,7 @@ public class AlertService extends Service {
                 open = c;
                 c.setConnectTimeout(20_000);
                 c.setReadTimeout(100_000); // the relay sends a sign of life every 45 seconds
+                if (c.getResponseCode() == 400) prefs.edit().remove("last").apply(); // the relay doesn't know our bookmark: start from now
                 if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
                 Log.i(TAG, "listening");
                 BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));

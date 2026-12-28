@@ -62,7 +62,10 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
 
 (async () => {
   adb("reverse", "tcp:8898", "tcp:8898"); adb("reverse", "tcp:8899", "tcp:8899");
-  adb("install", "-r", APK); sh("logcat", "-c");
+  adb("install", "-r", APK);
+  // a slow emulator likes to say that its own launcher hangs; that window would take the back button away from the game
+  sh("settings", "put", "global", "hide_error_dialogs", "1"); sh("input", "keyevent", "3"); await sleep(15000);
+  sh("am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS"); sh("logcat", "-c");
   console.log("webview:", sh("dumpsys webviewupdate | grep -i 'current webview'"));
   const start = (...x) => sh("am", "start", "-W", "-n", PKG + "/.MainActivity", ...x);
   start("--es", "release", "http://localhost:8898/release/");
@@ -102,7 +105,7 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   check("listens for alerts", await until(() => listeners.has(topic)));
   check("the page knows alerts are on", (await page.evaluate(() => TNApp.alertsState())) === "on");
   sh("input", "keyevent", "3"); await sleep(1500);
-  const link = g => "https://example.com/index.html?room=" + room + "&g=" + g, notes = () => sh("dumpsys notification --noredact");
+  const link = g => "https://example.com/index.html?room=" + room + "&g=" + g, notes = () => sh("dumpsys notification --noredact").split("mArchive")[0];
   push(topic, "Night falls", "Everybody close your eyes.", link("g1"));
   check("alert shows while the game is in the background", await until(() => notes().includes("Everybody close your eyes.")));
   sh("cmd", "statusbar", "expand-notifications"); await sleep(1500); await shot("alert"); sh("cmd", "statusbar", "collapse");
@@ -142,6 +145,7 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   check("and loads", await until(() => page.evaluate(b => TNApp.build() > b && !!window.__fromUpdate, before), 20000), await page.evaluate(() => TNApp.build()));
 
   // installed again over the old one: alerts go on
+  await page.evaluate(t => TNApp.alertsOn(t, "http://localhost:8898/ntfy"), topic); await until(() => listeners.has(topic));
   listeners.clear(); adb("install", "-r", APK);
   check("alerts go on after an app update", await until(() => listeners.has(topic), 60000));
   start(); await attach(); await page.evaluate(() => TNApp.alertsOff()); listeners.clear(); await sleep(2000);
