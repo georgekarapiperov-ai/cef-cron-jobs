@@ -127,6 +127,16 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 
 /* portraits */
 .wall { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#home .wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#home .wtile { width: calc((100% - 35px) / 8); }
+#home .wall .wn { display: none; }
+.gopick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gopick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 14px 6px; background: var(--surface); border: 1.5px solid var(--line); }
+.gopick button small { color: var(--muted); font-weight: 500; font-size: .78rem; }
+.gopick button[aria-pressed=true] { border-color: var(--brass); background: color-mix(in srgb, var(--brass) 18%, var(--surface)); }
+/* the main button stays in reach on every screen size */
+.gobar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; margin: 0 -16px; padding: 14px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, var(--bg) 24%); }
+.gobar button { width: 100%; box-shadow: 0 6px 18px #0008; }
 .wtile, .pic, .bigpic { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 2px var(--brass), 0 6px 14px #0007; }
 .wtile img, .pic img, .bigpic img, .avpick img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wn { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 2px 3px; font-size: 0.62rem; font-weight: 800; text-align: center; color: #fff; background: linear-gradient(transparent, #000c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -201,6 +211,18 @@ a.btnlike { text-decoration: none; }
 #dSeg button { font-size: .8rem; padding-left: 2px; padding-right: 2px; }
 .skipbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: -4px 0 8px; }
 .skipbar .label { margin: 0; }
+.stepper { display: grid; grid-template-columns: 64px 1fr 64px; gap: 6px; align-items: center; text-align: center; background: var(--surface); padding: 6px; border-radius: var(--r); }
+.stepper button { font-size: 1.5rem; line-height: 1; padding: 0; }
+.botbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border-radius: var(--r); background: var(--surface); font-size: .9rem; font-weight: 700; }
+.botbar button { white-space: nowrap; }
+.names button:disabled img { filter: grayscale(1); }
+.seatview { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; }
+.seatbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--brass); color: var(--brass-ink); font-size: .85rem; line-height: 1.3;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; }
+.seatbar button { background: var(--brass-ink); color: var(--brass); white-space: nowrap; }
+.seats { position: relative; flex: 1; }
+.seats iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+.seats iframe.on { display: block; }
 .letter { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, #000 72%, transparent); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .letter .paper { width: min(100%, 440px); background: #efe4cc; color: #2a1f14; border-radius: 6px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px #000a; font-family: Georgia, "Times New Roman", serif; }
 .letter .paper h2 { font-family: var(--display); margin: 0; color: #6e1414; text-align: center; }
@@ -298,32 +320,41 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
     <h1>Traitors<br><em>Night</em></h1>
     <p class="label" id="ownerNote" style="color:var(--brass)" hidden></p>
     <p class="muted" id="homeLead">Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.</p>
-    <form novalidate id="joinForm" class="stack" autocomplete="off">
-      <label class="label" for="nameInput">Your name</label>
-      <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
-      <span class="label">Choose your portrait</span>
-      <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
-      <div class="row photo-row">
-        <button class="small primary" id="camBtn" type="button">📷 Take a picture</button>
-        <button class="small" id="upBtn" type="button">🖼 Upload a picture</button>
-        <span class="muted" id="photoMsg" style="font-size:.85rem"></span>
-      </div>
-      <input id="selfieIn" type="file" accept="image/*" capture="user" hidden>
-      <input id="uploadIn" type="file" accept="image/*" hidden>
-      <button class="primary" id="joinBtn" type="submit">Create a server</button>
-      <p class="err" id="homeErr" hidden></p>
-      <button class="ghost" type="button" data-rules>📖 Rule Book</button>
-      <button class="ghost" id="installBtn" type="button" hidden>📲 Get the app</button>
-      <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
-    </form>
-    <div id="codeJoin" class="stack">
-      <label class="label" for="codeInput">Got a server code or a link?</label>
+    <div class="gopick" id="goSeg">
+      <button type="button" data-go="new" aria-pressed="true"><b>🏰 Create a server</b><small>You are the host</small></button>
+      <button type="button" data-go="code" aria-pressed="false"><b>🔑 Join a server</b><small>With a code or a link</small></button>
+    </div>
+    <button class="ghost" id="backBtn" type="button" hidden></button>
+    <div id="codeJoin" class="stack" hidden>
+      <label class="label" for="codeInput">Server code or link</label>
       <div class="row">
         <input id="codeInput" class="grow" type="text" maxlength="60000" placeholder="KWMPT, or paste the link" autocapitalize="characters" autocomplete="off">
-        <button id="codeBtn" type="button">Join</button>
+        <button class="primary" id="codeBtn" type="button">Join</button>
       </div>
-      <button class="small ghost" id="backBtn" type="button" hidden></button>
     </div>
+    <form novalidate id="joinForm" class="stack" autocomplete="off">
+      <div class="stack" id="meBox">
+        <label class="label" for="nameInput">Your name</label>
+        <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
+        <span class="label">Choose your portrait</span>
+        <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
+        <div class="row photo-row">
+          <button class="small" id="camBtn" type="button">📷 Take a picture</button>
+          <button class="small" id="upBtn" type="button">🖼 Upload a picture</button>
+          <span class="muted" id="photoMsg" style="font-size:.85rem"></span>
+        </div>
+        <input id="selfieIn" type="file" accept="image/*" capture="user" hidden>
+        <input id="uploadIn" type="file" accept="image/*" hidden>
+      </div>
+      <div class="gobar">
+        <p class="err" id="homeErr" role="alert" hidden></p>
+        <button class="primary" id="joinBtn" type="submit">Create a server</button>
+      </div>
+    </form>
+    <button class="ghost" id="newBtn" type="button" hidden>🏰 Create my own server instead</button>
+    <button class="ghost" type="button" data-rules>📖 Rule Book</button>
+    <button class="ghost" id="installBtn" type="button" hidden>📲 Get the app</button>
+    <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
     <button class="ghost" id="netBtn" type="button" hidden>🌐 Game network</button>
   </section>
 
@@ -348,6 +379,8 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
     <div class="panel stack alerts" id="alerts" hidden></div>
 
     <div class="tiles" id="players" aria-label="Players"></div>
+
+    <div class="botbar" id="botBar" hidden><span id="botBarTxt"></span><button class="small" id="botSwap" type="button">🔁 Switch places</button></div>
 
     <div id="lobby" class="stack" hidden>
       <h2>Gathering at the castle</h2>
@@ -417,6 +450,11 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
         </div>
         <p class="muted" id="hidNote" style="font-size:.88rem"></p>
       </div>
+      <div class="stack" id="botWrap" hidden>
+        <span class="label">Bots (only the admin can add them)</span>
+        <div class="stepper"><button type="button" id="botLess" aria-label="Remove a bot">−</button><b id="botNum" aria-live="polite">0 bots</b><button type="button" id="botMore" aria-label="Add a bot">+</button></div>
+        <p class="muted" id="botNote" style="font-size:.88rem"></p>
+      </div>
       <button class="primary" id="startBtn" type="button">Choose the Traitors</button>
       <p class="muted center" id="lobbyNote"></p>
     </div>
@@ -447,6 +485,19 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
       <div class="row"><button class="small" id="moveBtn" type="button">Copy my move link</button><span class="muted" id="moveMsg"></span></div>
     </div>
   </div>
+</div>
+
+<div class="sheet" id="botSheet" hidden role="dialog" aria-modal="true" aria-labelledby="botHead">
+  <div class="wrap stack">
+    <div class="bar"><h2 id="botHead">🔁 Switch places</h2><button class="small ghost" id="botClose" type="button">Close</button></div>
+    <p class="muted">Tap a bot to play in its seat. You see its role and its Notes. A bot looks after your own seat until you come back.</p>
+    <div class="names" id="botList"></div>
+  </div>
+</div>
+
+<div class="seatview" id="seatView" hidden>
+  <div class="seatbar"><span id="seatTxt"></span><button class="small primary" id="seatBack" type="button">Back to my seat</button></div>
+  <div class="seats" id="seats"></div>
 </div>
 
 <div class="sheet" id="notesSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nHead">
@@ -509,8 +560,10 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
       <p>The lock next to the text box is on every phone too. Closed, it makes sure that only you read what you write. If you are Faithful, your own page is always private.</p>
       <p>Tap your own message to delete it. If you are out of the game you can read, but not write.</p></details>
     <details><summary>Host, admin and servers</summary>
-      <p>Every game runs on its own <b>server</b> with a short code. Whoever creates a server hosts it. The host chooses the settings, starts the game, can give any part more time or skip it, and enters whether a mission was won.</p>
-      <p>The <b>admin</b> of Traitors Night hosts every server they join, and is the only host of the servers they create. The admin can see all servers, who plays on them and how far they are, and can open or close them. When the admin is looking at your server, it says so at the top. The admin can't see roles, secret items, notes or chats.</p></details>
+      <p>Every game runs on its own <b>server</b> with a short code. <b>Anybody can create one:</b> on the front page tap <b>Create a server</b>, type your name, choose a portrait, and share the code or the link. Whoever creates a server hosts it. The host chooses the settings, starts the game, can give any part more time or skip it, and enters whether a mission was won.</p>
+      <p>The <b>admin</b> of Traitors Night hosts every server they join, and is the only host of the servers they create. The admin can see all servers, who plays on them and how far they are, and can open or close them. When the admin is looking at your server, it says so at the top. The admin can't see the players' roles, secret items, notes or chats.</p>
+      <p><b>Bots:</b> the admin can fill empty chairs with bots. Everybody sees who is a bot. Bots get roles and items like everybody else. They play secret cards, vote, murder and play the hidden game, but they don't talk. They play while the game is open on the admin's phone.</p>
+      <p>The admin can <b>switch places</b> with a bot. Then the admin plays the bot's seat, and sees its role and its Notes, while a bot looks after the admin's own seat.</p></details>
     <details><summary>Your phone</summary>
       <p><b>Alerts</b> tell you when a part begins, even when the game is closed. They never say who the Traitors are.</p>
       <p>The game goes on when phones are closed: when the time is up, any phone that is open moves it on. If a phone is lost, the others can still show the role of its banished player.</p>
@@ -562,7 +615,10 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
-const SP = "trt:";
+// A bot is a hidden copy of this page on the admin's phone, with a seat, keys and memory of its own. The page that added it
+// passes this along: id, room, name, av, q (address options), on (the admin sits in this seat now) and line() to the relay.
+const BOT = (() => { try { return (window.frameElement && window.frameElement.tnSeat) || null; } catch { return null; } })();
+const SP = BOT ? "trb:" + BOT.room + ":" + BOT.id + ":" : "trt:";
 const store = {
   get(k) { try { return localStorage.getItem(SP + k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(SP + k, v); } catch {} },
@@ -644,9 +700,9 @@ function ownerPid() {
 }
 
 /* ---------- identity + room ---------- */
-const params = new URLSearchParams(location.search);
+const params = new URLSearchParams(BOT ? BOT.q : location.search);
 // inside the Android app a small bridge (TNApp) gives the page alerts, sharing and updates
-const APP = window.TNApp || null;
+const APP = BOT ? null : window.TNApp || null;
 const WEB_URL = "https://raw.githack.com/georgekarapiperov-ai/cef-cron-jobs/main/traitors/index.html";
 const APK_URL = "https://github.com/georgekarapiperov-ai/cef-cron-jobs/releases/download/traitors-app/TraitorsNight.apk";
 const pageUrl = () => (APP ? WEB_URL : location.origin + location.pathname);
@@ -702,18 +758,20 @@ function moveLink() {
   const q = new URLSearchParams(); q.set("room", room); if (params.get("broker")) q.set("broker", params.get("broker"));
   return pageUrl() + "?" + q.toString() + "#move=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
-let myName = clip(store.get("name"), 16);
+let pid = BOT ? BOT.id : store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
+let myName = clip(BOT ? BOT.name : store.get("name"), 16);
 const MAX = 20;
 // tscale shortens every timer (only used for testing); ntfy can point at another ntfy server
 const SCALE = Math.max(0.0002, Number(params.get("tscale")) || 1);
 const NTFY = (params.get("ntfy") || "https://ntfy.sh").replace(/\/+$/, "");
-let myTopic = store.get("nt");
-if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); store.set("nt", myTopic); }
+let myTopic = BOT ? null : store.get("nt");
+if (!BOT && !/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); store.set("nt", myTopic); }
 
 let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = homeErr0;
 let state = null;
 const players = new Map();
+const bots = new Map(), kept = new Map(); // the bots of this phone, and everything the relay holds for this server
+let seatOn = null, botsOpen = false; // the bot whose seat the admin plays now
 const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {}, ph: {}, esc: {}, esc2: {}, rs: {}, ns: {}, npick: {},
   nres: {}, use: {}, show: {}, here: {}, ord: {}, msg: {}, dm: {}, adm: {} };
 let myRole = null, roleErr = false, gkKey = null, gkFor = null, pickH = null;
@@ -725,6 +783,7 @@ const base = () => "traitorsnight/v1/" + room + "/";
 const sorted = () => [...players.entries()].filter(([, p]) => !p.adm).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
 const G = () => (state && state.gid) || "";
 const inRoster = id => !!(state && state.roster && state.roster.some(r => r.id === id));
+const isBot = id => !!((players.get(id) || {}).bot || (state && state.roster && state.roster.some(r => r.id === id && r.bot)));
 const isAlive = id => !!(state && state.alive && state.alive.includes(id));
 function nameOf(id) {
   const r = state && state.roster && state.roster.find(x => x.id === id);
@@ -745,6 +804,7 @@ async function setNetCfg(c, cached) {
 async function onClosed(d) {
   try { if (!d || !await subtle.verify(ECDSA_SIGN, ownerPub, unb64(d.sig), enc8.encode("traitorsnight-close:" + room + ":" + d.ts))) return; } catch { return; }
   const code = room;
+  for (const id of [...bots.keys()]) dropBot(id);
   store.del("in:" + code); store.del("state:" + code);
   joined = wantJoin = admView = admOn = false; state = null; players.clear();
   if (client) { client.end(true); client = null; }
@@ -758,7 +818,7 @@ function hostId() {
   if (o) return o;
   if (state.owned !== false || !netOpen) return null;
   if (state.host && players.has(state.host)) return state.host;
-  const first = sorted()[0];
+  const first = sorted().find(p => !p.bot);
   return first ? first.id : null;
 }
 const isHost = () => hostId() === pid;
@@ -774,7 +834,7 @@ const PHOTO = 99; // "my own photo", painted in the castle style on this phone
 const okPhoto = d => typeof d === "string" && d.startsWith("data:image/jpeg;base64,") && d.length < 90000;
 let myPhoto = okPhoto(store.get("photo")) ? store.get("photo") : null;
 const avUrl = n => "avatars/a" + String(n).padStart(2, "0") + ".jpg";
-let myAv = Number(store.get("av")) || null;
+let myAv = Number(BOT ? BOT.av : store.get("av")) || null;
 if (!((myAv >= 1 && myAv <= AV_N) || (myAv === PHOTO && myPhoto))) myAv = null;
 function photoOf(id) { if (id === pid && myPhoto) return myPhoto; const p = bag.ph[id]; return p && okPhoto(p.d) ? p.d : null; }
 function avSrc(id, n) { return n === PHOTO ? photoOf(id) : avUrl(n); }
@@ -784,7 +844,7 @@ function avOf(id) {
   const p = players.get(id);
   return (p && p.av) || null;
 }
-function takenBy(n) { if (n === PHOTO) return null; for (const [id, p] of players) if (id !== pid && p.av === n) return id; return null; }
+function takenBy(n) { if (n === PHOTO) return null; for (const [id, p] of players) if (id !== pid && p.av === n && !p.bot) return id; return null; }
 function face(id, cls) {
   const n = avOf(id), src = n ? avSrc(id, n) : null;
   return src ? el("img", { class: cls || "face", src, alt: "" }) : el("span", { class: (cls || "face") + " initial" }, nameOf(id).slice(0, 1).toUpperCase());
@@ -834,7 +894,7 @@ function connect() {
   if (client || !room) return;
   const opts = { clientId: "tn_" + pid + "_" + rid(4), clean: true, reconnectPeriod: 2000, connectTimeout: 12000, keepalive: 30 };
   if (admView) opts.will = { topic: base() + "adm/" + pid, payload: "", qos: 1, retain: true };
-  client = mqtt.connect(BROKER, opts);
+  client = BOT ? BOT.line() : mqtt.connect(BROKER, opts);
   client.on("connect", () => {
     connected = true;
     client.subscribe(NET + "_net/config", { qos: 1 });
@@ -842,15 +902,22 @@ function connect() {
     client.subscribe(base() + "#", { qos: 1 }, () => {
       clearOldBots();
       if (joined) announce();
-      if (!ready) setTimeout(() => { ready = true; if (wantJoin) join(); render(); }, 1200);
+      if (!ready) setTimeout(() => { ready = true; if (wantJoin) join(); wakeBots(); render(); }, 1200);
     });
+    for (const b of bots.values()) b.fire("connect");
     render();
   });
-  client.on("close", () => { connected = false; render(); });
+  client.on("close", () => { connected = false; for (const b of bots.values()) b.fire("close"); render(); });
   client.on("message", (topic, payload) => {
+    const text = payload ? payload.toString() : "";
+    if (ownerKey) { if (!keep(topic, text)) return; toBots(topic, text); }
+    incoming(topic, text);
+  });
+}
+function incoming(topic, text) {
     const sub = topic.slice(base().length);
     let data = null;
-    if (payload && payload.length) { try { data = JSON.parse(payload.toString()); } catch { return; } }
+    if (text) { try { data = JSON.parse(text); } catch { return; } }
     if (topic === NET + "_net/config") { setNetCfg(data); return; }
     if (sub === "closed") { if (data) onClosed(data); return; }
     const parts = sub.split("/"), type = parts[0], key = parts.slice(1).join("/");
@@ -862,7 +929,6 @@ function connect() {
     }
     else return;
     refresh();
-  });
 }
 function send(sub, obj) {
   if (!client) return;
@@ -875,6 +941,7 @@ function announce() {
   const me = { name: myName, t, pub: myKeys.pub, av: myAv, nt: myTopic };
   if (myAv === PHOTO && myPhoto) send("ph/" + pid, { d: myPhoto });
   if (ownSig) me.own = ownSig;
+  if (BOT) me.bot = 1;
   players.set(pid, me);
   send("p/" + pid, me);
 }
@@ -883,6 +950,7 @@ function onPlayer(id, data) {
   if (!data || typeof data !== "object") {
     players.delete(id);
     if (id === pid) admOn = false;
+    if (bots.has(id)) dropBot(id);
     if (id === pid && joined) { joined = false; wantJoin = false; store.del("in:" + room); homeErr = "You were removed from this server. You can join again."; }
     return;
   }
@@ -894,7 +962,7 @@ function onPlayer(id, data) {
   const nt = typeof data.nt === "string" && /^tn-[a-z0-9]{12,30}$/.test(data.nt) ? data.nt : null;
   if (id === pid && !joined && !(data.adm === 1 && admView)) { if (admView) admOn = false; }
   if (id === pid && data.adm === 1 && admView) admOn = true;
-  players.set(id, { name, t, pub, own, av, nt, adm: data.adm === 1 && !!own });
+  players.set(id, { name, t, pub, own, av, nt, adm: data.adm === 1 && !!own, bot: data.bot === 1 && !own });
 }
 const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "ring", "banished", "night", "escape", "morning", "over"];
 let oldPage = false;
@@ -909,12 +977,12 @@ function onState(s, fromCache) {
   s.alive = Array.isArray(s.alive) ? s.alive : [];
   const prev = state;
   state = s;
-  if (!fromCache) { store.set("state:" + room, JSON.stringify(s)); localAlert(prev, s); }
+  if (!fromCache && !BOT) { store.set("state:" + room, JSON.stringify(s)); localAlert(prev, s); }
 }
 function setState(patch) {
   if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), jump: null, extra: 0 }, patch);
   state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8), at: Date.now() });
-  store.set("state:" + room, JSON.stringify(state));
+  if (!BOT) store.set("state:" + room, JSON.stringify(state));
   send("state", state);
   refresh();
 }
@@ -1060,7 +1128,7 @@ async function muteGame(r, g) { if (APP) { try { APP.mute(r, g); } catch {} retu
 async function unmuteRoom(r) { if (APP) return; const { c, m } = await muteList(); if (!c || !(r in m)) return; delete m[r]; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
 let mutedFor = null;
 function syncMute() {
-  if (!state || !state.gid || !room) return;
+  if (BOT || !state || !state.gid || !room) return;
   const key = room + ":" + state.gid + ":" + (state.phase === "over");
   if (mutedFor === key) return;
   mutedFor = key;
@@ -1082,6 +1150,7 @@ const everyone = () => (state && state.roster ? state.roster.map(r => r.id) : so
 const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mission: "A new mission has started.", talk: "The round table is open.", vote: "Voting is open.", ring: "All votes are in.",
   banished: "The votes are being revealed.", night: "Night falls.", escape: "The night is not over yet.", morning: "Morning in the castle.", over: "Game over." };
 function ping(title, body) {
+  if (BOT) return;
   try { navigator.vibrate && navigator.vibrate(120); } catch {}
   // phones with push alerts on already get these from ntfy
   if (!document.hidden || pushState === "on") return;
@@ -1266,13 +1335,15 @@ function join() {
   homeErr = ""; joined = true;
   store.set("in:" + room, "1"); store.set("lastRoom", room);
   announce();
-  if (!state) setState({ phase: "lobby", host: pid, owned: !!ownerKey, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
+  wakeBots();
+  if (!state && !BOT) setState({ phase: "lobby", host: pid, owned: !!ownerKey, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
   refresh();
 }
 function leave() {
   if (admView) { if (admOn) send("p/" + pid, null); send("adm/" + pid, null); setTimeout(() => go("?net=1" + brokerQ()), 250); return; }
   // in the middle of a game your seat stays yours
   if (joined && state && state.phase !== "lobby" && inRoster(pid)) return go("?home=1" + brokerQ());
+  for (const id of [...bots.keys()]) { send("p/" + id, null); dropBot(id); }
   if (joined) send("p/" + pid, null);
   joined = false; wantJoin = false; players.delete(pid); store.del("in:" + room); homeErr = "";
   setTimeout(() => go("?home=1" + brokerQ()), 250);
@@ -1305,7 +1376,7 @@ async function startGame() {
     const bundles = escSplit(ids, secrets, nks, escK);
     for (const p of list) send("esc/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), JSON.stringify(bundles[p.id])));
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
-    setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
+    setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => Object.assign({ id: p.id, name: p.name, av: p.av || null }, p.bot ? { bot: 1 } : {})),
       alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, escK,
       items: [], hidN: [], hid: null, esc: null, saved: false, none: false, cast: null,
       plan: paceOf(state) === "3d" ? makePlan(state.days || 3, list.length, T) : null,
@@ -2297,10 +2368,11 @@ function buzz(key) {
 /* ---------- render ---------- */
 let wasInGame = null;
 function render() {
+  if (BOT && !BOT.on) return; // nobody looks at this seat
   const inRoom = !!room && (joined || admView);
   $("home").hidden = inRoom;
   $("roomView").hidden = !inRoom;
-  if (!inRoom) { $("sheet").hidden = $("notesSheet").hidden = $("letter").hidden = true; return renderHome(); }
+  if (!inRoom) { $("sheet").hidden = $("notesSheet").hidden = $("letter").hidden = $("botSheet").hidden = $("seatView").hidden = true; return renderHome(); }
 
   $("roomCode").textContent = room;
   $("moveNote").hidden = !moveNote; $("moveNoteTxt").textContent = moveNote;
@@ -2314,6 +2386,7 @@ function render() {
   $("notesBtn").hidden = !playing || (phase === "night" && isAlive(pid));
   $("notesBtn").textContent = "Notes" + (un ? " (" + un + ")" : "");
   $("leaveBtn").textContent = admView ? "Back" : playing ? "🏠" : "Leave";
+  $("leaveBtn").hidden = $("bellBtn").hidden = !!BOT;
   $("leaveBtn").setAttribute("aria-label", admView ? "Back" : playing ? "Home" : "Leave this server");
   // the game needs the page: the alerts panel closes when it starts
   if (inGame !== wasInGame) { if (inGame && wasInGame === false) alertsOpen = false; wasInGame = inGame; }
@@ -2325,12 +2398,14 @@ function render() {
   $("lobby").hidden = inGame;
   $("game").hidden = !inGame;
   if (!inGame) renderLobby(); else { renderStage(); renderJournal(); }
+  renderBots();
   renderAlerts();
   renderSheet();
   renderNotes();
   renderLetter();
 }
 
+let goCode = false; // the front page shows the code box instead of the form for a new server
 function renderHome() {
   renderWall();
   renderPicker();
@@ -2344,10 +2419,13 @@ function renderHome() {
   const back = cleanRoom(store.get("lastRoom")), canBack = !hasRoom && back && store.get("in:" + back);
   $("backBtn").hidden = !canBack; if (canBack) $("backBtn").textContent = "↩ Back to server " + back;
   $("netBtn").hidden = !ownerKey;
-  $("codeJoin").hidden = hasRoom;
+  const code = !hasRoom && goCode;
+  $("goSeg").hidden = hasRoom; $("newBtn").hidden = !hasRoom || wantJoin;
+  for (const b of $("goSeg").children) b.setAttribute("aria-pressed", String((b.dataset.go === "code") === code));
+  $("codeJoin").hidden = !code; $("meBox").hidden = $("joinBtn").hidden = code;
   const inp = $("nameInput");
   if (!inp.value && myName && document.activeElement !== inp) inp.value = myName;
-  const he = homeErr || (shut ? "Only the admin can open servers right now. Join one with its code." : "");
+  const he = homeErr || (shut && !code ? "Only the admin can open servers right now. Join one with its code." : "");
   $("homeErr").hidden = !he; $("homeErr").textContent = he;
   $("ownerNote").hidden = !ownerKey;
   $("iosTip").hidden = !(isIOS && !standalone);
@@ -2363,6 +2441,7 @@ function renderPlayers(inGame) {
     const tags = [];
     if (p.id === pid) tags.push(el("span", null, "you"));
     if (p.id === hid) tags.push(el("span", null, "host"));
+    if (isBot(p.id)) tags.push(el("span", null, "bot"));
     if (f) tags.push(el("span", { class: f === "traitor" ? "t" : f === "faithful" || f === "murdered" ? "f" : "" }, f));
     const tt = el("span", { class: "tt" });
     tags.forEach((t, i) => { if (i) tt.append(" · "); tt.append(t); });
@@ -2404,10 +2483,10 @@ function renderLobby() {
   if (!store.get("alertsSeen")) { alertsOpen = true; store.set("alertsSeen", "1"); }
   $("startBtn").hidden = !host;
   $("startBtn").disabled = n < MIN;
-  const cap = maxTraitors(n);
+  const cap = maxTraitors(n), nb = sorted().filter(p => p.bot).length;
   $("lobbyNote").textContent = !host ? (hostId() ? "Waiting for " + nameOf(hostId()) + " to start the game." : "Waiting for the host to join and start the game.")
     : n < MIN ? "You need at least " + MIN + " players. With 3 Traitors it is best with 9 or more."
-    : (t > cap ? "With " + n + " players the game will pick " + cap + " traitor" + (cap > 1 ? "s" : "") + ". " : "") + n + " players are in. Start when everyone has joined.";
+    : (t > cap ? "With " + n + " players the game will pick " + cap + " traitor" + (cap > 1 ? "s" : "") + ". " : "") + n + " players are in" + (nb ? " (" + nb + (nb > 1 ? " bots)" : " bot)") : "") + ". Start when everyone has joined.";
 }
 
 const head = (label, title, sub) => el("div", { class: "head" }, el("p", { class: "label" }, label), title ? el("h2", null, title) : null, sub ? el("p", { class: "muted" }, sub) : null);
@@ -2423,7 +2502,7 @@ function renderStage() {
   st.replaceChildren();
   const hostBtn = (txt, fn, cls) => host ? el("button", { class: cls || "primary", type: "button", onclick: fn }, txt) : null;
   const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + (hostId() ? nameOf(hostId()) : "the host") + " to " + txt + ".");
-  if (!me) st.append(el("p", { class: "muted center" }, admView ? "You see what everybody sees. Roles, secret items, notes and chats stay hidden from the admin too." : "This game started before you joined. You can watch, and you will be in the next one."));
+  if (!me) st.append(el("p", { class: "muted center" }, admView ? "You see what everybody sees. Roles, secret items, notes and chats of the players stay hidden from the admin too." : "This game started before you joined. You can watch, and you will be in the next one."));
   const autoNote = txt => el("p", { class: "when-line" }, txt);
   if (host && s.roster) {
     const need = s.roster.map(r => r.id).filter(id => !roleOf(id) && (s.phase === "over" || (banished(id) && !(s.phase === "banished" && s.out === id && !seqInfo().done))));
@@ -3082,7 +3161,7 @@ function renderSheet() {
   if (!show) return;
   const cardBox = $("roleCard"), look = sheetMode === "look", tr = isTraitor(); cardBox.replaceChildren();
   $("sheetTitle").textContent = look ? "Look in secret" : "Only for your eyes";
-  $("moveWrap").hidden = look;
+  $("moveWrap").hidden = look || !!BOT;
   $("moveApp").hidden = !isAndroid || !!APP || inAppBrowser; if (!$("moveApp").hidden) $("moveApp").href = appLink({ move: moveLink().split("#move=")[1] });
   $("matesWrap").hidden = true;
   const known = items().filter(it => live(it) && knows(it) && isAlive(pid)), ib = $("itemsWrap"); ib.replaceChildren();
@@ -3229,7 +3308,7 @@ function renderNet() {
   $("netInfo").textContent = !net.connected ? "Connecting to the network…" : list.length ? list.length + (list.length === 1 ? " server, " : " servers, ") + live + " active." : "No servers yet.";
   const box = $("netList"); box.replaceChildren();
   for (const [code, v] of list.slice(0, 100)) {
-    const s = v.state, inGame = s.phase !== "lobby", names = inGame && Array.isArray(s.roster) ? s.roster.map(r => clip(r.name, 16)) : [...v.players.values()].map(p => clip(p.name, 16));
+    const s = v.state, inGame = s.phase !== "lobby", names = inGame && Array.isArray(s.roster) ? s.roster.map(r => clip(r.name, 16) + (r.bot ? " (bot)" : "")) : [...v.players.values()].map(p => clip(p.name, 16) + (p.bot ? " (bot)" : ""));
     const maker = s.owned !== false ? "you" : clip((v.players.get(s.host) || (s.roster || []).find(r => r.id === s.host) || {}).name, 16) || "a player who left", mineToo = !!store.get("in:" + code);
     box.append(el("div", { class: "srv", "data-code": code },
       el("div", { class: "bar" }, el("span", { class: "code" }, code), el("span", { class: "muted" }, ago(last(v)))),
@@ -3252,7 +3331,7 @@ async function closeServer(code) {
     net.removeListener("message", grab);
     net.unsubscribe(root + "#");
     for (const t of topics) net.publish(t, "", { qos: 1, retain: true });
-    store.del("in:" + code); store.del("state:" + code); servers.delete(code); drawNet();
+    store.del("in:" + code); store.del("state:" + code); store.del("seats:" + code); wipe("trb:" + code + ":"); servers.delete(code); drawNet();
   }, 2500));
 }
 
@@ -3261,6 +3340,200 @@ let askDone = null;
 function ask(text, yes) {
   $("askText").textContent = text; $("askYes").textContent = yes || "Yes"; $("askBox").hidden = false;
   return new Promise(r => { if (askDone) askDone(false); askDone = v => { askDone = null; $("askBox").hidden = true; r(v); }; });
+}
+
+/* ---------- bots: only the admin can add them ---------- */
+const BOT_NAMES = ["Raven", "Ash", "Robin", "Wren", "Ember", "Frost", "Storm", "Falcon", "Briar", "Onyx", "Sage", "Hawk", "Flint", "Rowan", "Lark", "Thorn", "Vesper", "Slate", "Sparrow", "Echo"];
+const wipe = prefix => { try { for (const k of Object.keys(localStorage)) if (k.startsWith(prefix)) localStorage.removeItem(k); } catch {} };
+// the bots on this phone share its connection: what they send goes to the relay and at once to everybody else on this phone
+function keep(topic, text) {
+  if ((kept.get(topic) || "") === text) return false;
+  if (text) kept.set(topic, text); else kept.delete(topic);
+  return true;
+}
+function toBots(topic, text) { for (const b of bots.values()) b.fire("message", topic, text); }
+function botLine(b) {
+  const on = {};
+  b.fire = (ev, ...a) => { try { if (on[ev]) on[ev](...a); } catch (e) { console.warn(e); } };
+  return {
+    on(ev, fn) { on[ev] = fn; if (ev === "connect" && connected) setTimeout(() => b.fire("connect"), 0); },
+    subscribe(t, o, cb) { if (String(t).endsWith("#")) setTimeout(() => { for (const [k, v] of [...kept]) b.fire("message", k, v); if (cb) cb(); }, 0); },
+    publish(t, v) {
+      const text = String(v || ""), news = keep(t, text);
+      if (client) client.publish(t, text, { qos: 1, retain: true });
+      if (news) setTimeout(() => { toBots(t, text); incoming(t, text); }, 0);
+    },
+    end() {}
+  };
+}
+const botRows = () => { try { const r = JSON.parse(store.get("seats:" + room) || "[]"); return Array.isArray(r) ? r : []; } catch { return []; } };
+const saveRows = r => (r.length ? store.set("seats:" + room, JSON.stringify(r)) : store.del("seats:" + room));
+const canBots = () => !BOT && !!ownerKey && isHost() && !!state && state.phase === "lobby";
+const chairs = () => new Set(sorted().map(p => p.id).concat([...bots.keys()])).size;
+function addBot() {
+  if (!canBots() || chairs() >= MAX) return;
+  const rows = botRows(), names = new Set([...players.values()].concat(rows).map(p => p.name.toLowerCase()));
+  const pics = new Set([...players.values()].concat(rows).map(p => p.av));
+  const name = shuffle(BOT_NAMES.filter(n => !names.has(n.toLowerCase())))[0] || "Bot " + rid(3);
+  const av = shuffle(Array.from({ length: AV_N }, (x, i) => i + 1).filter(n => !pics.has(n)))[0] || null;
+  const row = { id: rid(10), name, av };
+  saveRows(rows.concat([row])); startBot(row); render();
+}
+function startBot(row) {
+  if (bots.has(row.id) || !room) return;
+  const b = { id: row.id, name: row.name, fire() {}, frame: el("iframe", { title: "The seat of " + row.name }) };
+  bots.set(row.id, b);
+  b.seat = b.frame.tnSeat = { id: row.id, room, name: row.name, av: row.av, q: "?room=" + room + brokerQ(), on: false, line: () => botLine(b) };
+  b.frame.src = location.pathname + "?seat=" + row.id;
+  $("seats").append(b.frame);
+}
+function dropBot(id) {
+  const b = bots.get(id);
+  if (seatOn === id) leaveSeat();
+  bots.delete(id); if (b) b.frame.remove();
+  saveRows(botRows().filter(r => r.id !== id)); wipe("trb:" + room + ":" + id + ":");
+}
+// after a reload the bots come back to their own seats
+function wakeBots() {
+  if (BOT || !ownerKey || !ready || !(joined || admView)) return;
+  botRows().forEach((r, i) => setTimeout(() => startBot(r), i * 200));
+}
+// switching places: the admin plays the bot's seat and, until they come back, the autopilot looks after their own
+async function takeSeat(id) {
+  const b = bots.get(id);
+  if (!b || !state || !inRoster(id) || state.phase === "lobby") return;
+  if (!store.get("swapOk") && !await ask("Switch places with " + b.name + "? You will see their role and play for them." + (inRoster(pid) && isAlive(pid) ? " A bot plays your own seat until you come back. It never uses your items and never answers a letter for you." : ""), "Switch places")) return;
+  store.set("swapOk", "1");
+  if (seatOn) leaveSeat();
+  seatOn = id; b.seat.on = true; botsOpen = false;
+  b.frame.className = "on"; document.documentElement.style.overflow = "hidden";
+  try { b.frame.contentWindow.TNDraw(); } catch {}
+  render();
+}
+function leaveSeat() {
+  const b = bots.get(seatOn);
+  seatOn = null; document.documentElement.style.overflow = "";
+  if (b) { b.seat.on = false; b.frame.className = ""; try { b.frame.contentWindow.TNDraw(); } catch {} }
+  render();
+}
+if (BOT) window.TNDraw = () => { if (!BOT.on) { sheetOpen = false; notesOpen = false; } render(); };
+function renderBots() {
+  if (BOT) return;
+  if (seatOn && (!state || state.phase === "lobby" || !inRoster(seatOn))) return leaveSeat();
+  const inGame = !!state && state.phase !== "lobby", n = bots.size, b = bots.get(seatOn);
+  $("botWrap").hidden = !canBots();
+  if (canBots()) {
+    $("botNum").textContent = n === 1 ? "1 bot" : n + " bots"; $("botLess").disabled = !n; $("botMore").disabled = chairs() >= MAX;
+    $("botNote").textContent = chairs() >= MAX ? "The server is full (" + MAX + " players)." : "Bots fill the empty chairs and play by themselves while the game is open on this phone. Everybody sees who is a bot. During the game you can switch places with one.";
+  }
+  const seats = [...bots.values()].filter(x => inRoster(x.id));
+  $("botBar").hidden = !inGame || !seats.length || state.phase === "over";
+  $("botBarTxt").textContent = "🤖 " + (seats.length === 1 ? "1 bot" : seats.length + " bots") + " on this phone";
+  $("botSheet").hidden = !botsOpen || $("botBar").hidden;
+  if (!$("botSheet").hidden) $("botList").replaceChildren(...seats.map(x => el("button", { type: "button", "data-bot": x.id, disabled: isAlive(x.id) ? false : "", onclick: () => takeSeat(x.id) }, face(x.id), x.name, isAlive(x.id) ? null : el("small", null, "out"))));
+  $("seatView").hidden = !b;
+  if (b) {
+    const mine = joined && inRoster(pid) && isAlive(pid), letter = mine && myOffer && myOffer.key.startsWith(G() + "/") && myOffer.day === state.day && state.phase === "night" && !store.get("ans:" + room + ":" + myOffer.key);
+    $("seatTxt").replaceChildren(el("b", null, "You play as " + b.name), el("br"), letter ? "✉️ A letter waits at your own seat." : mine && escMe() ? "Your own seat is in the Escape Room!" : mine ? "A bot plays your seat." : "Your own seat is out of the game.");
+    if (!joined) $("seatTxt").lastChild.textContent = "You are here as the admin.";
+  }
+}
+
+/* ---------- autopilot: plays a bot's seat, and the admin's own seat while they sit in a bot's ---------- */
+const waits = {}, minds = {};
+// true once some time has passed since this move first became possible, like a person who thinks first; asks again later if it is still open
+function ripe(key, lo, hi) {
+  const k = G() + ":" + key, f = 1000 * (paceOf(state) === "3d" ? 0.35 : 1) * Math.max(SCALE, 0.02);
+  if (!(k in waits)) waits[k] = Date.now() + (lo + Math.random() * (hi - lo)) * f;
+  if (Date.now() < waits[k]) return false;
+  waits[k] = Date.now() + Math.max(4000, 20 * f);
+  return true;
+}
+const decide = (key, p) => { const k = G() + ":" + key; if (!(k in minds)) minds[k] = Math.random() < p; return minds[k]; };
+const oneOf = a => a[rnd(a.length)];
+// somebody else came with this bot's portrait: take a free one
+function botPortrait() {
+  if (!myAv || ![...players].some(([id, p]) => id !== pid && p.av === myAv && (!p.bot || id < pid))) return;
+  const used = new Set([...players].filter(([id]) => id !== pid).map(([, p]) => p.av));
+  myAv = shuffle(Array.from({ length: AV_N }, (x, i) => i + 1).filter(n => !used.has(n)))[0] || null;
+  announce();
+}
+function botVote() {
+  const s = state, c = s.cands.filter(id => id !== pid && isAlive(id)), open = isTraitor() ? c.filter(id => !myRole.mates.includes(id)) : c, from = open.length ? open : c;
+  if (!from.length) return;
+  // bots don't talk, so most follow the same hunch, or every vote would end in a tie. It uses only what everybody knows:
+  // who helped to banish a Faithful, who helped to catch a Traitor, and a good deal of chance
+  const key = G() + s.day + ":" + s.round, doubt = id => s.log.reduce((n, l) => {
+    const v = gone(l) && l.rounds && l.rounds.length ? (l.rounds[l.rounds.length - 1].votes || {})[id] : null, r = v && v === l.who ? roleOf(l.who) : null;
+    return n + (r === "faithful" ? 1 : r === "traitor" ? -2 : 0);
+  }, (fnv(key + id) % 1000) / 400);
+  const rumour = from.slice().sort((a, b) => doubt(b) - doubt(a))[0];
+  if (BOT && myItem("dagger") && !dagger() && decide(s.day + "dagger", 0.4)) toggleDagger();
+  castVote(rnd(100) < 60 ? rumour : oneOf(from));
+}
+function botNight(t) {
+  const s = state, mates = aliveMates();
+  if (!isTraitor()) {
+    if (BOT && myOffer && myOffer.key.startsWith(G() + "/") && myOffer.day === s.day && !store.get("ans:" + room + ":" + myOffer.key) && ripe(t + "letter", 10, 35)) answerOffer(decide("letter", 0.5));
+    return;
+  }
+  if (!unlocked() || !gkKey || !pickH) return;
+  if (hidNight()) {
+    const mine = marksOf(pid).map(x => x.t), free = victims().filter(id => !mine.includes(id));
+    if (mine.length >= 4 || !free.length || !ripe(t + "mark" + mine.length, 5, 18)) return;
+    const others = mates.filter(m => m !== pid).flatMap(m => marksOf(m).map(x => x.t)).filter(id => free.includes(id));
+    return void toggleMark(oneOf(others.length ? others : free));
+  }
+  const offer = myOfferSent();
+  if (offer && offer.day === s.day) return;
+  if (s.recruitNight === s.day && !s.recruitUsed) {
+    if (!BOT) return;
+    if (decide(t + "recruit", 0.6)) { if (ripe(t + "offer", 10, 35)) sendOffer(oneOf(victims())); return; }
+  }
+  if (!victims().length) return;
+  // agree on one name: people lead, then the bots in a fixed order
+  const rank = m => (isBot(m) ? "1" : "0") + m, lead = mates.filter(m => m !== pid && victims().includes(pickOf(m))).sort((a, b) => (rank(a) < rank(b) ? -1 : 1))[0];
+  const mine = pickOf(pid), wish = lead ? pickOf(lead) : null;
+  if (!mine) { if (ripe(t + "pick", 15, 50)) confirmVictim(wish || oneOf(victims())); }
+  else if (BOT && wish && wish !== mine && rank(lead) < rank(pid) && ripe(t + "follow" + wish, 4, 14)) confirmVictim(wish);
+}
+function botEscape(t) {
+  const e = state.esc, hk = G() + "/" + state.day + "/", k = t + e.step + e.round + ":" + (e.turn || 0);
+  if (!e.seats.includes(pid)) return;
+  if (e.step === "gather") { if (!bag.here[hk + pid] && ripe(k, 4, 18)) { bag.here[hk + pid] = { h: 1 }; sendOnce("here/" + hk + pid, { h: 1 }); refresh(); } }
+  else if (e.step === "turn") {
+    const from = e.inn.filter(id => id !== pid && (e.hands[id] || []).length);
+    if (e.order[e.turn] === pid && from.length && ripe(k, 4, 14)) { const f = oneOf(from); escTake(pid, f, rnd(e.hands[f].length)); }
+  }
+  else if (e.step === "order") {
+    if (!e.inn.includes(pid) || bag.ord[hk + pid] || !ripe(k, 5, 25)) return;
+    if (BOT && decide(k, 0.25)) escOrder(pid);
+    else { bag.ord[hk + pid] = { c: "rand" }; sendOnce("ord/" + hk + pid, { c: "rand" }); refresh(); }
+  }
+  else if (e.step === "draw" && e.order[e.turn % 2] === pid && ripe(k, 3, 10)) escDraw(pid, oneOf([...Array(10).keys()].filter(i => !e.drawn.some(d => d.i === i))));
+}
+function autopilot() {
+  if (!(BOT ? !BOT.on : seatOn) || !connected || !ready || !joined || !state) return;
+  const s = state, g = G();
+  if (s.phase === "lobby") { if (BOT) botPortrait(); return; }
+  if (!g || !inRoster(pid) || !myRole || myRole.gid !== g) return;
+  const t = s.day + ":" + s.phase + ":" + (s.round || 0) + ":";
+  if (s.phase === "reveal") { if (!bag.seen[g + "/" + pid] && ripe(t, 3, 15)) sendOnce("seen/" + g + "/" + pid, { s: 1 }); return; }
+  if (s.phase === "banished") {
+    const it = BOT && myItem("necklace"), q = seqInfo();
+    if (it && s.out && q.step.k === "neck" && !usedNow("necklace") && decide(t + "neck", s.out === pid ? 1 : isTraitor() && myRole.mates.includes(s.out) ? 0.6 : 0.08) && ripe(t + "neck", 6, 30)) useItem(it);
+    return;
+  }
+  if (!isAlive(pid)) return;
+  if (s.phase === "mission") {
+    if (s.mission.team.includes(pid) && !playedBy(pid) && !acted.has("card:" + cardPre()) && ripe(t, 5, 25)) playCard(!!BOT && isTraitor() && decide(t + "sab", 0.2));
+  } else if (s.phase === "vote") {
+    if ((s.voters || []).includes(pid) && !(bag.vote[voteKey() + pid] || {}).t && ripe(t, 6, 40)) botVote();
+  } else if (s.phase === "ring") {
+    const it = BOT && myItem("ring");
+    if (it && !usedNow("ring") && decide(t + "ring", 0.35) && ripe(t, 4, 18)) useItem(it);
+  } else if (s.phase === "night") botNight(t);
+  else if (s.phase === "escape") botEscape(t);
 }
 
 /* ---------- cleanup of old test bots ---------- */
@@ -3448,10 +3721,12 @@ $("camFlip").addEventListener("click", () => { camFace = camFace === "user" ? "e
 $("camAgain").addEventListener("click", () => { if (camFrom === "up") $("uploadIn").click(); else camStart(); });
 $("selfieIn").addEventListener("change", e => usePhoto(e.target));
 // installable app: Android/desktop show an Install button, iPhone gets the Add to Home Screen tip
-if (!APP && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!APP && !BOT && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 // inside the Android app: the phone's back button, and newer versions
-const BACK = [["askBox", "askNo"], ["installGuide", "igClose"], ["camSheet", "camClose"], ["ruleSheet", "ruleClose"], ["netSheet", "netClose"], ["notesSheet", "nClose"], ["sheet", "sheetClose"]];
-window.TNBack = () => { for (const [box, btn] of BACK) if (!$(box).hidden) { $(btn).click(); return true; } return false; };
+const BACK = [["askBox", "askNo"], ["installGuide", "igClose"], ["camSheet", "camClose"], ["ruleSheet", "ruleClose"], ["netSheet", "netClose"], ["notesSheet", "nClose"], ["sheet", "sheetClose"], ["botSheet", "botClose"]];
+window.TNBack = () => {
+  if (seatOn && $("askBox").hidden) { let done = false; try { done = bots.get(seatOn).frame.contentWindow.TNBack(); } catch {} if (!done) leaveSeat(); return true; }
+  for (const [box, btn] of BACK) if (!$(box).hidden) { $(btn).click(); return true; } return false; };
 function showUpd(text, btn, fn) { $("updTxt").textContent = text; $("updBtn").textContent = btn; $("updBtn").onclick = fn; $("updBar").hidden = false; }
 window.TNUpdate = kind => {
   if (!APP) return;
@@ -3518,7 +3793,7 @@ $("joinForm").addEventListener("submit", e => {
   if (!myKeys) return;
   if (!n) { homeErr = "Type your name first."; render(); $("nameInput").focus(); return; }
   const free = Array.from({ length: AV_N }, (x, i) => i + 1).filter(k => !takenBy(k));
-  if (myAv === PHOTO && myPhoto) {} else if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); return; }
+  if (myAv === PHOTO && myPhoto) {} else if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); $("avPick").scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   // more players than portraits: play with a photo, or with your initial
   if (myAv && myAv !== PHOTO && takenBy(myAv)) { myAv = null; store.del("av"); }
   myName = n; store.set("name", n);
@@ -3542,6 +3817,10 @@ $("codeBtn").addEventListener("click", () => {
   go("?room=" + c + brokerQ());
 });
 $("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("codeBtn").click(); } });
+for (const b of $("goSeg").children) b.addEventListener("click", () => { goCode = b.dataset.go === "code"; homeErr = ""; render(); if (goCode) $("codeInput").focus(); });
+// a typed name survives the way to another server
+$("nameInput").addEventListener("input", () => { const n = clip($("nameInput").value, 16); if (n) store.set("name", n); });
+$("newBtn").addEventListener("click", () => go("?home=1" + brokerQ()));
 $("backBtn").addEventListener("click", () => go("?room=" + cleanRoom(store.get("lastRoom")) + brokerQ()));
 for (const b of document.querySelectorAll("[data-rules]")) b.addEventListener("click", () => { $("ruleSheet").hidden = false; $("ruleSheet").scrollTop = 0; });
 for (const id of ["ruleClose", "ruleDone"]) $(id).addEventListener("click", () => { $("ruleSheet").hidden = true; });
@@ -3582,6 +3861,11 @@ $("dSeg").addEventListener("click", e => { const b = e.target.closest("button[da
 $("mSeg").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b && isHost() && state.phase === "lobby") setState({ talkMin: +b.dataset.m }); });
 $("xSeg").addEventListener("click", e => { const b = e.target.closest("button[data-x]"); if (b && isHost() && state.phase === "lobby") setState({ missions: b.dataset.x === "on" }); });
 $("startBtn").addEventListener("click", startGame);
+$("botMore").addEventListener("click", addBot);
+$("botLess").addEventListener("click", () => { const id = [...bots.keys()].pop(); if (id && canBots()) { send("p/" + id, null); dropBot(id); render(); } });
+$("botSwap").addEventListener("click", () => { botsOpen = true; render(); });
+$("botClose").addEventListener("click", () => { botsOpen = false; render(); });
+$("seatBack").addEventListener("click", leaveSeat);
 $("roleBtn").addEventListener("click", () => openSheet("role"));
 $("sheetClose").addEventListener("click", () => { sheetOpen = false; render(); });
 $("moveBtn").addEventListener("click", async () => {
@@ -3601,6 +3885,7 @@ setInterval(() => {
   const q = joined || admView ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
   if (sig !== lastSig) { lastSig = sig; render(); }
   autoActions();
+  autopilot();
 }, 500);
 
 if (!window.crypto || !crypto.subtle) {
@@ -3615,6 +3900,8 @@ if (!window.crypto || !crypto.subtle) {
     if (params.get("net") && ownerKey) openNet();
     return prepareOwnSig();
   }).then(() => {
+    if (BOT) { wantJoin = joined = true; return connect(); }
+    if (ownerKey) { try { for (const r of new Set(Object.keys(localStorage).filter(k => k.startsWith("trb:")).map(k => k.split(":")[1]))) if (!store.get("seats:" + r)) wipe("trb:" + r + ":"); } catch {} }
     if (room) {
       try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
       connect();

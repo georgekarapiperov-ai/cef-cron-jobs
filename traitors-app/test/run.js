@@ -96,6 +96,14 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   await page.click("[data-rules]"); await sleep(400); await shot("rules");
   sh("input", "keyevent", "4"); check("back closes the Rule Book", await until(() => page.evaluate(() => document.querySelector("#ruleSheet").hidden), 5000));
 
+  // a bot is a hidden copy of the page with a seat of its own: it must start inside the app too
+  check("a bot's seat starts inside the app", await page.evaluate(() => new Promise(done => {
+    const f = document.createElement("iframe"), on = [], end = ok => { f.remove(); for (const k of Object.keys(localStorage)) if (k.startsWith("trb:")) localStorage.removeItem(k); done(ok); };
+    f.tnSeat = { id: "testbot001", room: "TSTAA", name: "Raven", av: 1, q: location.search, on: false, line: () => ({ on(ev) { on.push(ev); if (on.length === 3) setTimeout(() => end(true), 300); }, subscribe() {}, publish() {}, end() {} }) };
+    f.style.display = "none"; f.src = location.pathname + "?seat=testbot001"; document.body.append(f); setTimeout(() => end(false), 25000);
+  })));
+  check("creating a server is in sight on the front page", await page.evaluate(() => { const r = document.querySelector("#joinBtn").getBoundingClientRect(); return r.top > 0 && r.bottom <= innerHeight; }));
+
   // a seat and its alerts
   await page.fill("#nameInput", "Host"); await page.click("#avPick button[data-av]:not([disabled])"); await page.click("#joinBtn");
   check("creates a server and joins it", await until(() => page.evaluate(() => !document.querySelector("#roomView").hidden), 20000), await page.text("#homeErr"));
