@@ -1,0 +1,8 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.p12
+*.keystore
+# copied in by prepare.sh
+app/src/main/assets/web/

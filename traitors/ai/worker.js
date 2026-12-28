@@ -5,7 +5,7 @@
 // Settings (Worker > Settings > Variables and Secrets):
 //   GEMINI_API_KEY  (secret, required)  your key from https://aistudio.google.com/apikey
 //   GEMINI_MODEL    (text, optional)    default "gemini-2.5-flash-image"
-//   ALLOWED_ORIGINS (text, optional)    comma-separated; default "https://raw.githack.com"
+//   ALLOWED_ORIGINS (text, optional)    comma-separated; default: the web page, the Android app and GitHub Pages
 
 const REFS = ["a02", "a05", "a09"].map(n => "https://raw.githubusercontent.com/georgekarapiperov-ai/cef-cron-jobs/main/traitors/avatars/" + n + ".jpg");
 
@@ -22,7 +22,7 @@ const b64 = buf => { let s = ""; const a = new Uint8Array(buf); for (let i = 0; 
 export default {
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
-    const allowed = (env.ALLOWED_ORIGINS || "https://raw.githack.com").split(",").map(s => s.trim()).filter(Boolean);
+    const allowed = (env.ALLOWED_ORIGINS || "https://raw.githack.com,https://appassets.androidplatform.net,https://georgekarapiperov-ai.github.io").split(",").map(s => s.trim()).filter(Boolean);
     const ok = allowed.includes(origin) || allowed.includes("*");
     const cors = { "Access-Control-Allow-Origin": ok ? origin : allowed[0], "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
     const reply = (obj, status) => new Response(JSON.stringify(obj), { status: status || 200, headers: Object.assign({ "Content-Type": "application/json" }, cors) });

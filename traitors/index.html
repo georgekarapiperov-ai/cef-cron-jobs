@@ -147,6 +147,12 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .qrbox svg { display: block; width: 100%; height: auto; }
 .photo-row { gap: 8px; flex-wrap: wrap; align-items: center; }
 .btnlike { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; border-radius: 999px; background: var(--brass); color: #1a120a; font-weight: 700; cursor: pointer; font-size: .9rem; }
+a.btnlike { text-decoration: none; }
+.updbar { position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 90; display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #2b151b; border: 1px solid #d1a84f; box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: .92rem; }
+.updbar[hidden] { display: none; }
+.updbar span { flex: 1; }
+.updbar button { width: auto; flex: none; }
+.btnlike.big { padding: 15px 18px; font-size: 1.05rem; border-radius: var(--r); }
 .btnlike.ghost { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px var(--brass); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 12px 10px; }
 .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -268,6 +274,16 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
 .table10 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px; }
 .table10 .pcard { width: 100%; }
 
+/* portrait */
+.camframe { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #120708; box-shadow: 0 0 0 2.5px var(--brass), 0 10px 30px #0009; }
+.camframe video { position: absolute; width: 2px; height: 2px; opacity: .01; }
+.camframe canvas, .camframe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cammsg { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 14px; text-align: center; font-weight: 700; background: linear-gradient(transparent, #000c); }
+.cammsg:empty { display: none; }
+.backs { display: flex; gap: 12px; justify-content: center; }
+.backs button { width: 62px; height: 62px; padding: 0; border-radius: 12px; background-size: cover; border: 2px solid var(--line); }
+.backs button.sel { border-color: var(--brass); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brass) 45%, transparent); }
+
 /* network */
 .srv { background: var(--surface); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
 .srv .names1 { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -288,8 +304,8 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
       <span class="label">Choose your portrait</span>
       <div class="avpick" id="avPick" role="radiogroup" aria-label="Choose your portrait"></div>
       <div class="row photo-row">
-        <label class="small btnlike" for="selfieIn">Take a selfie</label>
-        <label class="small btnlike ghost" for="uploadIn">Upload a photo</label>
+        <button class="small primary" id="camBtn" type="button">📷 Take a picture</button>
+        <button class="small" id="upBtn" type="button">🖼 Upload a picture</button>
         <span class="muted" id="photoMsg" style="font-size:.85rem"></span>
       </div>
       <input id="selfieIn" type="file" accept="image/*" capture="user" hidden>
@@ -427,6 +443,7 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
     <div id="moveWrap" class="stack" hidden>
       <span class="label">Play on another phone</span>
       <p class="muted">Opening the game in another browser, app or phone? Copy your move link and open it there. Your seat, role and notes go with you. Keep it secret: whoever opens it plays as you.</p>
+      <a class="btnlike small" id="moveApp" hidden>📲 Move my seat to the app</a>
       <div class="row"><button class="small" id="moveBtn" type="button">Copy my move link</button><span class="muted" id="moveMsg"></span></div>
     </div>
   </div>
@@ -503,6 +520,18 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
   </div>
 </div>
 
+<div class="sheet" id="camSheet" hidden role="dialog" aria-modal="true" aria-labelledby="camHead">
+  <div class="wrap">
+    <div class="bar"><h2 id="camHead">Your portrait</h2><button class="small ghost" id="camClose" type="button">Close</button></div>
+    <div class="camframe"><video id="camVideo" playsinline muted hidden></video><canvas id="camView" width="480" height="480"></canvas><img id="camPic" alt="Your finished portrait" hidden><p id="camMsg" class="cammsg" role="status"></p></div>
+    <span class="label center">Backdrop</span>
+    <div class="backs" id="camBacks" role="radiogroup" aria-label="Backdrop"></div>
+    <div class="row" id="camLive" hidden><button class="ghost" id="camFlip" type="button" aria-label="Turn the camera around">🔄</button><button class="primary grow" id="camShot" type="button">📷 Take the picture</button></div>
+    <div class="stack" id="camDone" hidden><button class="primary" id="camUse" type="button">Use this portrait</button><button class="ghost" id="camAgain" type="button">Try again</button></div>
+    <p class="muted center" id="camPriv" style="font-size:.88rem">The AI on your phone cuts you out, gives you the light of the castle and puts you in front of the backdrop. Your picture is not sent anywhere until you use it. Then the players on your server see it.</p>
+  </div>
+</div>
+
 <div class="sheet" id="netSheet" hidden role="dialog" aria-modal="true" aria-labelledby="netHead">
   <div class="wrap">
     <div class="bar"><h2 id="netHead">🌐 Game network</h2><button class="small ghost" id="netClose" type="button">Close</button></div>
@@ -514,6 +543,7 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
   </div>
 </div>
 
+<div class="updbar" id="updBar" role="status" hidden><span id="updTxt"></span><button class="small primary" id="updBtn" type="button"></button><button class="small ghost" id="updNo" type="button">Later</button></div>
 <div class="letter" id="askBox" hidden role="dialog" aria-modal="true" aria-labelledby="askText"><div class="paper"><p id="askText"></p><button class="primary" id="askYes" type="button"></button><button class="ghost" id="askNo" type="button" style="color:#2a1f14">Cancel</button></div></div>
 <div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
 <div class="letter" id="installGuide" hidden role="dialog" aria-modal="true" aria-labelledby="igTitle">
@@ -1064,6 +1094,7 @@ function ping(title, body) {
 // the phone subscribes to web push with ntfy's key; ntfy then delivers this phone's topic to sw.js,
 // which shows the alert even when the game is closed
 const NTFY_KEY = "BEMjM0sNxh41x0a6Lz3YaqkJ7AUhZefxsOQgw-at69i0fM1CybVBcj7-QQXf4N_tPCgFnOXdRbQ5jrSrr9Yg9Lc";
+const isAndroid = /Android/i.test(navigator.userAgent);
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 const pushSupported = () => !!(window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && window.Notification);
@@ -3047,6 +3078,7 @@ function renderSheet() {
   const cardBox = $("roleCard"), look = sheetMode === "look", tr = isTraitor(); cardBox.replaceChildren();
   $("sheetTitle").textContent = look ? "Look in secret" : "Only for your eyes";
   $("moveWrap").hidden = look;
+  $("moveApp").hidden = !isAndroid || !!APP || inAppBrowser; if (!$("moveApp").hidden) $("moveApp").href = appLink({ move: moveLink().split("#move=")[1] });
   $("matesWrap").hidden = true;
   const known = items().filter(it => live(it) && knows(it) && isAlive(pid)), ib = $("itemsWrap"); ib.replaceChildren();
   if (look) {
@@ -3262,7 +3294,8 @@ async function aiPortrait(b64jpg) {
 }
 async function paintPortrait(file) {
   let img;
-  try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { img = await createImageBitmap(file); }
+  if (file instanceof HTMLCanvasElement) img = file;
+  else try { img = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { img = await createImageBitmap(file); }
   const W = img.width, H = img.height;
   let side = Math.min(W, H) * 0.82, cx = W / 2, cy = H * (H > W ? 0.42 : 0.5);
   try {
@@ -3312,59 +3345,157 @@ async function paintPortrait(file) {
   while (url.length > 60000 && q > 0.4) { q -= 0.1; url = fin.toDataURL("image/jpeg", q); }
   return url;
 }
+// ---- the portrait page: live camera or an uploaded picture, always with the castle filter (portrait.js)
+let camOn = false, camStream = null, camFace = "user", camSrc = null, camRes = null, camBack = store.get("back") || "brown", camJob = 0, camRaf = 0, camLive = false;
+let portraitJs = null;
+const loadPortrait = () => portraitJs || (portraitJs = new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "portrait.js?v=1"; s.onload = () => ok(window.TNPortrait); s.onerror = () => { portraitJs = null; no(new Error("load")); }; document.head.append(s);
+}));
+const camSay = t => { $("camMsg").textContent = t || ""; };
+function camPick() {
+  const box = $("camBacks"); box.replaceChildren();
+  for (const b of ["brown", "red", "gold"]) box.append(el("button", { type: "button", role: "radio", "aria-checked": String(b === camBack), "aria-label": b[0].toUpperCase() + b.slice(1) + " backdrop", class: b === camBack ? "sel" : "", style: "background-image:url(ai/bg-" + b + ".jpg)",
+    onclick: () => { camBack = b; store.set("back", b); camPick(); if (camSrc) finishPortrait(); } }));
+}
+function camOpen() {
+  camOn = true; camSrc = camRes = null; $("camSheet").hidden = false; $("camPic").hidden = true; $("camView").hidden = false; $("camLive").hidden = $("camDone").hidden = true;
+  $("camView").getContext("2d").clearRect(0, 0, 480, 480); camPick(); camSay("");
+  if (AI_URL) $("camPriv").textContent = "The AI on your phone gives you the light and the backdrop of the castle. If you use the portrait, the game's AI painter improves it, and the players on your server see it.";
+}
+function camStop() { cancelAnimationFrame(camRaf); camLive = false; if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } $("camVideo").srcObject = null; }
+function camShut() { camOn = false; camJob++; camStop(); $("camSheet").hidden = true; }
+async function camStart() {
+  camOpen(); camSay("Opening the camera…");
+  const lib = loadPortrait().then(L => L.load().then(() => L)).catch(() => null);
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { camShut(); return $("selfieIn").click(); }
+  const job = ++camJob;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFace, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
+    if (!camOn || job !== camJob) { st.getTracks().forEach(t => t.stop()); return; }
+    camStream = st; const v = $("camVideo"); v.hidden = false; v.srcObject = st; await v.play();
+  } catch (e) {
+    if (!camOn || job !== camJob) return;
+    camStop(); $("camDone").hidden = true;
+    camSay(e && e.name === "NotAllowedError" ? "The camera is blocked. Allow it for this game in your phone's settings, or upload a picture." : "The camera didn't open. Upload a picture instead.");
+    return;
+  }
+  $("camLive").hidden = false; camLive = true;
+  camSay("Loading the AI filter…"); lib.then(L => { if (camLive) camSay(L ? "" : "The AI filter couldn't load. The simple filter is used."); });
+  const v = $("camVideo"), out = $("camView"); let last = 0;
+  const step = t => {
+    if (!camLive) return;
+    camRaf = requestAnimationFrame(step);
+    if (t - last < 60 || !v.videoWidth) return; last = t;
+    if (window.TNPortrait) { try { TNPortrait.preview(v, out, camBack, camFace === "user"); return; } catch {} }
+    const s = Math.min(v.videoWidth, v.videoHeight), x = out.getContext("2d"); x.save(); if (camFace === "user") { x.translate(480, 0); x.scale(-1, 1); }
+    x.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, 480, 480); x.restore();
+  };
+  camRaf = requestAnimationFrame(step);
+}
+function camShoot() {
+  const v = $("camVideo"); if (!camLive || !v.videoWidth) return;
+  const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d").drawImage(v, 0, 0); // not mirrored, so writing on clothes reads the right way round
+  camStop(); camSrc = c; finishPortrait();
+}
+async function finishPortrait() {
+  const job = ++camJob, src = camSrc;
+  $("camLive").hidden = true; $("camDone").hidden = false; $("camUse").disabled = true; camSay("The AI is making your portrait…");
+  await new Promise(r => setTimeout(r, 30));
+  let url = null, note = "";
+  try {
+    const r = await (await loadPortrait()).make(src, camBack);
+    url = r.url; lastCrop = r.crop.toDataURL("image/jpeg", 0.88).split(",")[1];
+    if (!r.face) note = "No face found. Look into the camera, or try another picture.";
+  } catch (e) {
+    if (e && e.message === "nobody") note = "Nobody found in this picture. Try another one.";
+    else { try { url = await paintPortrait(src); note = "The AI filter couldn't load, so the simple filter was used. Check your connection and try again."; } catch { note = "That picture couldn't be used. Try another one."; } }
+  }
+  if (!camOn || job !== camJob) return;
+  camRes = url; $("camPic").hidden = !url; if (url) $("camPic").src = url;
+  $("camUse").disabled = !url; camSay(note);
+}
+function camUse() {
+  if (!camRes) return;
+  myPhoto = camRes; store.set("photo", camRes); myAv = PHOTO; store.set("av", String(PHOTO)); homeErr = "";
+  $("photoMsg").textContent = "Your portrait is ready."; camShut();
+  if (joined) announce();
+  render();
+  if (AI_URL && lastCrop) {
+    const mine = lastCrop; $("photoMsg").textContent = "✨ The AI painter is working on your portrait (about 15 seconds)…";
+    aiPortrait(mine).then(ai => { if (lastCrop !== mine) return; myPhoto = ai; store.set("photo", ai); $("photoMsg").textContent = "Your AI portrait is ready."; if (joined) announce(); render(); })
+      .catch(() => { if (lastCrop === mine) $("photoMsg").textContent = "Your portrait is ready."; });
+  }
+}
 async function usePhoto(input) {
   const f = input.files && input.files[0]; input.value = "";
   if (!f) return;
-  $("photoMsg").textContent = "Painting your portrait…";
-  try {
-    const url = await paintPortrait(f);
-    myPhoto = url; store.set("photo", url); myAv = PHOTO; store.set("av", String(PHOTO));
-    $("photoMsg").textContent = AI_URL ? "✨ The AI is painting your portrait (about 15 seconds)…" : "Your portrait is ready.";
-    if (joined) announce();
-    render();
-    if (AI_URL && lastCrop) {
-      const mine = lastCrop;
-      try {
-        const ai = await aiPortrait(mine);
-        if (lastCrop === mine) { myPhoto = ai; store.set("photo", ai); $("photoMsg").textContent = "Your AI portrait is ready."; if (joined) announce(); }
-      } catch { if (lastCrop === mine) $("photoMsg").textContent = "The AI painter is busy, so this phone painted it. Try again later for the AI version."; }
-    }
-  } catch { $("photoMsg").textContent = "That photo couldn't be used. Try another one."; }
-  render();
+  camOpen(); camSrc = f; finishPortrait();
 }
+let camFrom = "cam";
+$("camBtn").addEventListener("click", () => { camFrom = "cam"; camStart(); });
+$("upBtn").addEventListener("click", () => { camFrom = "up"; $("uploadIn").click(); });
+$("camClose").addEventListener("click", camShut);
+$("camShot").addEventListener("click", camShoot);
+$("camUse").addEventListener("click", camUse);
+$("camFlip").addEventListener("click", () => { camFace = camFace === "user" ? "environment" : "user"; camStop(); camStart(); });
+$("camAgain").addEventListener("click", () => { if (camFrom === "up") $("uploadIn").click(); else camStart(); });
 $("selfieIn").addEventListener("change", e => usePhoto(e.target));
 // installable app: Android/desktop show an Install button, iPhone gets the Add to Home Screen tip
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!APP && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// inside the Android app: the phone's back button, and newer versions
+const BACK = [["askBox", "askNo"], ["installGuide", "igClose"], ["camSheet", "camClose"], ["ruleSheet", "ruleClose"], ["netSheet", "netClose"], ["notesSheet", "nClose"], ["sheet", "sheetClose"]];
+window.TNBack = () => { for (const [box, btn] of BACK) if (!$(box).hidden) { $(btn).click(); return true; } return false; };
+window.TNUpdate = kind => {
+  if (!APP) return;
+  $("updTxt").textContent = kind === "app" ? "A new version of the app is out. Install it over this one: your seat stays." : "A new version of the game is ready.";
+  $("updBtn").textContent = kind === "app" ? "Download" : "Load it";
+  $("updBtn").onclick = () => { if (kind === "app") APP.browse(APK_URL); else APP.reload(); };
+  $("updBar").hidden = false;
+};
+$("updNo").addEventListener("click", () => { $("updBar").hidden = true; });
 // install: Android/desktop Chrome can show the real prompt; iPhone only installs via Share > Add to Home Screen, so we show the steps
 let installEvt = null;
 const inAppBrowser = /FBAN|FBAV|Instagram|WhatsApp|Viber|Line\/|Messenger|MicroMessenger|Snapchat|TikTok|Telegram/i.test(navigator.userAgent);
-const isAndroid = /Android/i.test(navigator.userAgent);
-$("installBtn").hidden = standalone;
+$("installBtn").hidden = standalone || !!APP;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 window.addEventListener("appinstalled", () => { installEvt = null; $("installBtn").hidden = true; });
+// opens the installed Android app on this server; a seat or the admin key can go along
+function appLink(extra) {
+  const q = new URLSearchParams(extra || {}); if (room) q.set("room", room);
+  return "intent://open?" + q.toString() + "#Intent;scheme=traitorsnight;package=app.traitorsnight;S.browser_fallback_url=" + encodeURIComponent(pageUrl() + "?app=get" + (room ? "&room=" + room : "")) + ";end";
+}
 function installSteps() {
   const li = (...k) => el("li", null, ...k), b = t => el("b", null, t);
-  const link = location.origin + location.pathname;
+  const link = room ? roomLink() : pageUrl();
   if (inAppBrowser) return [el("p", null, "You opened the game inside another app (like WhatsApp or Instagram). It can't be installed from here."),
-    el("ol", { class: "rules" }, li("Tap the ", b("⋯"), " or ", b("Share"), " menu of this app."), li("Choose ", b(isIOS ? "Open in Safari" : "Open in Chrome"), " (or Open in browser)."), li("Then tap ", b("📲 Install the app"), " again.")),
+    el("ol", { class: "rules" }, li("Tap the ", b("⋯"), " or ", b("Share"), " menu of this app."), li("Choose ", b(isIOS ? "Open in Safari" : "Open in Chrome"), " (or Open in browser)."), li("Then tap ", b("📲 Get the app"), " again.")),
     el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(link); } catch {} $("igCopied").textContent = "Link copied. Paste it in " + (isIOS ? "Safari" : "Chrome") + "."; } }, "Copy the game link"), el("p", { class: "muted", id: "igCopied" })];
-  if (isIOS) return [el("p", null, "On iPhone it takes 3 taps. No App Store needed:"),
+  if (isAndroid) return [el("p", null, "The Android app is a real game on your phone: its own icon, full screen, and alerts when it is closed."),
+    el("a", { class: "btnlike primary big", href: APK_URL, download: "" }, "⬇ Download the app"),
+    el("ol", { class: "rules" },
+      li("When the download is done, tap ", b("Open"), " (or find ", b("TraitorsNight.apk"), " in your Downloads)."),
+      li("Your phone asks whether this browser may install apps. Tap ", b("Settings"), ", allow it, and go back."),
+      li("Tap ", b("Install"), ". If Play Protect asks, tap ", b("More details"), " and ", b("Install anyway"), ". It asks because the app comes from GitHub and not from Google Play."),
+      li("Open ", b("Traitors Night"), " and join with the server code."),
+      li(b("Samsung: "), "if the install is blocked, turn off ", b("Auto Blocker"), " (Settings, Security and privacy), install, and turn it on again.")),
+    el("a", { class: "btnlike ghost", href: appLink(ownerKey ? { owner: store.get("owner") } : null) }, ownerKey ? "I have it: open as admin" : "I have it: open the app"),
+    joined && state && state.gid && inRoster(pid) ? el("p", { class: "muted" }, "Playing already? In My role tap ", b("Move my seat to the app"), ".") : null,
+    el("p", { class: "muted" }, "Don't want to install a file? Your browser menu has ", b("Add to Home screen"), ". That gives you an icon too.")];
+  if (isIOS) return [el("p", null, "Apple allows apps only through the App Store, so on iPhone the game goes on your home screen in 3 taps. It opens full screen, with its own icon and alerts:"),
     el("ol", { class: "rules" },
       li("Tap the ", b("Share"), " button ", el("span", { class: "shareico", "aria-hidden": "true" }, "⬆︎"), " in Safari (at the bottom, or at the top on iPad). On newer iPhones tap ", b("⋯"), " first, then ", b("Share"), "."),
       li("Scroll down and tap ", b("Add to Home Screen"), ". If you don't see it, tap ", b("More"), " or ", b("Edit Actions"), " to find it."),
       li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
     el("p", { class: "muted" }, "The home-screen app has its own memory, so join your server again there (or use your move link from My role). Then tap 🔕 to turn on notifications.")];
-  if (/SamsungBrowser/i.test(navigator.userAgent)) return [el("p", null, "In Samsung Internet:"), el("ol", { class: "rules" },
-    li("Tap the ", b("≡"), " menu (three lines) at the bottom right."), li("Tap ", b("Add page to"), ", then ", b("Home screen"), ". (If you see ", b("Install"), " or a ", b("⬇"), " icon in the address bar, you can tap that instead.)"),
-    li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
-    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your server again there (or use your move link from My role). Then tap 🔕 to turn on notifications.")];
   return [el("p", null, "In Chrome:"), el("ol", { class: "rules" }, li("Tap the ", b("⋮"), " menu at the top right."), li("Tap ", b("Install app"), " or ", b("Add to Home screen"), "."), li("Tap ", b("Install"), ". Open Traitors from your home screen."))];
 }
 $("installBtn").addEventListener("click", async () => {
-  if (installEvt && !inAppBrowser) { installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; return; }
-  $("igBody").replaceChildren(...installSteps()); $("installGuide").hidden = false;
+  if (installEvt && !inAppBrowser && !isAndroid) { installEvt.prompt(); try { await installEvt.userChoice; } catch {} installEvt = null; return; }
+  $("igBody").replaceChildren(...installSteps().filter(Boolean)); $("installGuide").hidden = false;
 });
-$("installBtn2").hidden = standalone;
+$("installBtn2").hidden = standalone || !!APP;
+if (params.get("app") === "get" && isAndroid && !APP) setTimeout(() => $("installBtn").click(), 300);
 $("installBtn2").addEventListener("click", () => $("installBtn").click());
 $("igClose").addEventListener("click", () => { $("installGuide").hidden = true; });
 if (navigator.share || APP) $("shareBtn").hidden = false;
@@ -3471,7 +3602,7 @@ if (!window.crypto || !crypto.subtle) {
   homeErr = "This browser can't run the game's encryption. Open the link in Chrome or Safari over https.";
   render();
 } else {
-  if (APP) { pushState = appAlerts(); if (pushState === "on") APP.alertsOn(myTopic, NTFY); }
+  if (APP) { pushState = appAlerts(); if (pushState === "on") APP.alertsKeep(myTopic, NTFY); }
   else if (pushState === "on") pushSub(false).catch(() => {});
   loadKeys().then(loadOwner).then(() => {
     try { setNetCfg(JSON.parse(store.get("netCfg") || "null"), true); } catch {}
