@@ -897,9 +897,12 @@ function onPlayer(id, data) {
   players.set(id, { name, t, pub, own, av, nt, adm: data.adm === 1 && !!own });
 }
 const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "ring", "banished", "night", "escape", "morning", "over"];
-let oldApp = false;
+let oldPage = false;
 function onState(s, fromCache) {
-  if (s && s.phase && !PHASES.includes(s.phase)) oldApp = true;
+  // the server is in a part of the game this version doesn't know yet
+  if (s && typeof s.phase === "string" && !PHASES.includes(s.phase) && !oldPage) {
+    oldPage = true; showUpd("This server plays a newer version of the game. Load it to go on. Your seat stays.", "Load it", () => (APP ? APP.reload() : location.reload()));
+  }
   if (!s || typeof s !== "object" || typeof s.v !== "number" || typeof s.by !== "string" || !PHASES.includes(s.phase)) return;
   if (state && !(s.v > state.v || (s.v === state.v && s.by < state.by))) return;
   s.log = Array.isArray(s.log) ? s.log.slice(-80) : [];
@@ -3446,12 +3449,11 @@ if (!APP && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.j
 // inside the Android app: the phone's back button, and newer versions
 const BACK = [["askBox", "askNo"], ["installGuide", "igClose"], ["camSheet", "camClose"], ["ruleSheet", "ruleClose"], ["netSheet", "netClose"], ["notesSheet", "nClose"], ["sheet", "sheetClose"]];
 window.TNBack = () => { for (const [box, btn] of BACK) if (!$(box).hidden) { $(btn).click(); return true; } return false; };
+function showUpd(text, btn, fn) { $("updTxt").textContent = text; $("updBtn").textContent = btn; $("updBtn").onclick = fn; $("updBar").hidden = false; }
 window.TNUpdate = kind => {
   if (!APP) return;
-  $("updTxt").textContent = kind === "app" ? "A new version of the app is out. Install it over this one: your seat stays." : "A new version of the game is ready.";
-  $("updBtn").textContent = kind === "app" ? "Download" : "Load it";
-  $("updBtn").onclick = () => { if (kind === "app") APP.browse(APK_URL); else APP.reload(); };
-  $("updBar").hidden = false;
+  if (kind === "app") showUpd("A new version of the app is out. Install it over this one: your seat stays.", "Download", () => APP.browse(APK_URL));
+  else showUpd("A new version of the game is ready.", "Load it", () => APP.reload());
 };
 $("updNo").addEventListener("click", () => { $("updBar").hidden = true; });
 // install: Android/desktop Chrome can show the real prompt; iPhone only installs via Share > Add to Home Screen, so we show the steps

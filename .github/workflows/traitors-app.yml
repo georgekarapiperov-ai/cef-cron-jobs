@@ -42,7 +42,8 @@ jobs:
           cp -r app/src/main/assets/web "$RUNNER_TEMP/web"
           sed -i 's#<script src="mqtt.min.js">#<script>window.__fromUpdate = 1</script>&#' "$RUNNER_TEMP/web/index.html"
           grep -q __fromUpdate "$RUNNER_TEMP/web/index.html"
-          ./release.sh $((BUILD_NUMBER + 1)) "$RUNNER_TEMP/web" "$HOME/.android/debug.keystore" android androiddebugkey "$RUNNER_TEMP/release"
+          DEBUG_KEY=$(find "$HOME" -name debug.keystore -path '*.android*' 2>/dev/null | head -1)
+          ./release.sh $((BUILD_NUMBER + 1)) "$RUNNER_TEMP/web" "$DEBUG_KEY" android androiddebugkey "$RUNNER_TEMP/release"
           cd test && npm ci --no-audit --no-fund
       - name: Allow the emulator to use KVM
         run: |
