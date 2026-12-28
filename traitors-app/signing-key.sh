@@ -18,8 +18,9 @@ if [ -n "$(gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | sel
   echo "::error::An app is already published but its signing key is gone. A new key would lock every phone out of updates."; exit 1
 fi
 keytool -genkeypair -keystore "$OUT" -storetype PKCS12 -storepass "$RELEASE_KEY_PASS" -alias traitors -keyalg RSA -keysize 4096 -validity 14600 -dname "CN=Traitors Night" 2>/dev/null
-REL=$(gh api "repos/$REPO/releases" -f tag_name=traitors-app-signing-key -f name="$NAME" -F draft=true -f body="The key that signs the Android app. Only people who can write to this repository see this draft. If it is published, others can sign apps in its name; if it is deleted, phones can no longer update the app." --jq .id)
-gh api -X POST -H "Content-Type: application/octet-stream" "https://uploads.github.com/repos/$REPO/releases/$REL/assets?name=key.p12" --input "$OUT" --jq .state
-ID=$(find_key); [ -n "$ID" ] || { echo "::error::The key was not stored."; exit 1; }
+gh release create traitors-app-signing-key "$OUT" --repo "$REPO" --draft --latest=false --title "$NAME" \
+  --notes "The key that signs the Android app. Only people who can write to this repository see this draft. If it is published, others can sign apps in its name. If it is deleted, phones can no longer update the app."
+for i in 1 2 3 4 5 6; do ID=$(find_key); [ -n "$ID" ] && break; sleep 5; done
+[ -n "$ID" ] || { echo "::error::The key was not stored."; exit 1; }
 fetch "$ID" "$OUT.check"; cmp "$OUT" "$OUT.check"; rm -f "$OUT.check"
 echo "key: made and stored in a draft release"

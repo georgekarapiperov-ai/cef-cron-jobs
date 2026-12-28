@@ -1126,6 +1126,8 @@ async function pushSub(ask) {
 }
 // the Android app listens for alerts itself: no browser push needed
 const appAlerts = () => { try { return APP.alertsState() === "on" ? "on" : "off"; } catch { return "off"; } };
+// a move, owner or server link opened in a tab that already shows the game only changes the part after the #
+window.addEventListener("hashchange", () => { if (/^#(move|owner)=/.test(location.hash)) location.reload(); });
 window.TNResume = () => { if (APP) pushState = appAlerts(); render(); };
 async function enablePush() {
   if (APP) { alertMsg = ""; APP.alertsOn(myTopic, NTFY); setTimeout(render, 400); return; }
