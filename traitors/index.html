@@ -3384,7 +3384,7 @@ function startBot(row) {
   const b = { id: row.id, name: row.name, fire() {}, frame: el("iframe", { title: "The seat of " + row.name }) };
   bots.set(row.id, b);
   b.seat = b.frame.tnSeat = { id: row.id, room, name: row.name, av: row.av, q: "?room=" + room + brokerQ(), on: false, line: () => botLine(b) };
-  b.frame.src = location.pathname + "?seat=" + row.id;
+  b.frame.src = location.pathname + "?seat=1"; // the same address for every bot, so the phone keeps one copy
   $("seats").append(b.frame);
 }
 function dropBot(id) {
@@ -3436,6 +3436,7 @@ function renderBots() {
     const mine = joined && inRoster(pid) && isAlive(pid), letter = mine && myOffer && myOffer.key.startsWith(G() + "/") && myOffer.day === state.day && state.phase === "night" && !store.get("ans:" + room + ":" + myOffer.key);
     $("seatTxt").replaceChildren(el("b", null, "You play as " + b.name), el("br"), letter ? "✉️ A letter waits at your own seat." : mine && escMe() ? "Your own seat is in the Escape Room!" : mine ? "A bot plays your seat." : "Your own seat is out of the game.");
     if (!joined) $("seatTxt").lastChild.textContent = "You are here as the admin.";
+    $("seatBack").textContent = joined && inRoster(pid) ? "Back to my seat" : "Leave this seat";
   }
 }
 
