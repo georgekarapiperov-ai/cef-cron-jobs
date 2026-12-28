@@ -63,6 +63,8 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
 (async () => {
   adb("reverse", "tcp:8898", "tcp:8898"); adb("reverse", "tcp:8899", "tcp:8899");
   adb("install", "-r", APK);
+  // Google Play services update themselves on a new emulator, and Android then closes every app that uses their emoji font
+  sh("pm", "disable-user", "--user", "0", "com.google.android.gms");
   // a slow emulator likes to say that its own launcher hangs; that window would take the back button away from the game
   sh("settings", "put", "global", "hide_error_dialogs", "1"); sh("input", "keyevent", "3"); await sleep(15000);
   sh("am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS"); sh("logcat", "-c");

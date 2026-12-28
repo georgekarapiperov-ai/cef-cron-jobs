@@ -3374,6 +3374,7 @@ async function camStart() {
   const lib = loadPortrait().then(L => L.load().then(() => L)).catch(() => null);
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { camShut(); return $("selfieIn").click(); }
   const job = ++camJob;
+  setTimeout(() => { if (camOn && job === camJob && !camLive && $("camMsg").textContent === "Opening the camera…") camSay("The camera takes long to open. Close this page and try again, or upload a picture."); }, 10000);
   try {
     const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFace, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false });
     if (!camOn || job !== camJob) { st.getTracks().forEach(t => t.stop()); return; }
