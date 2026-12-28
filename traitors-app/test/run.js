@@ -133,6 +133,10 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   sh("am", "force-stop", PKG); start(); await attach();
   check("reopens the last server by itself", await until(() => page.evaluate(r => new URLSearchParams(location.search).get("room") === r, room)), await page.url());
 
+  // many cold starts in a row
+  for (let i = 0; i < 6; i++) { sh("am", "force-stop", PKG); start(); await sleep(5000); const pid = sh("pidof", PKG); await sleep(4000); let now = ""; try { now = sh("pidof", PKG); } catch {} if (!pid || now !== pid) { check("stays open after start " + (i + 1), false, pid + " -> " + now); break; } }
+  await attach();
+
   // updates: a wrong signature is refused, the right one is loaded
   const before = await page.evaluate(() => TNApp.build()), bad = fs.mkdtempSync("/tmp/bad-");
   for (const f of fs.readdirSync(REL)) fs.copyFileSync(path.join(REL, f), path.join(bad, f));
@@ -152,6 +156,8 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   check("alerts can be turned off", !sh("dumpsys activity services " + PKG).includes("AlertService}") && !listeners.has(topic));
   const crash = sh("logcat -d -b crash | tail -30"); check("no crashes", !crash.includes(PKG), crash.slice(0, 1500));
 })().catch(e => { console.log("FAIL ", e.stack); failed++; }).finally(async () => {
-  if (failed) { try { await shot("end"); console.log(sh("logcat -d -s TraitorsAlerts TraitorsFiles AndroidRuntime chromium | tail -60")); } catch {} }
+  // force-stops, swipes and new installs are the test's own doing; anything else ended the app by itself
+  try { const ex = sh("dumpsys activity exit-info " + PKG).split("ApplicationExitInfo #").slice(1).filter(x => !/USER.?REQUESTED|USER.?STOPPED|PACKAGE.?UPDATED/i.test(x) && x.includes("process=" + PKG + " ")); check("never closed by itself", !ex.length, ex.map(x => x.replace(/\s+/g, " ").slice(0, 700)).join("\n")); } catch (e) { console.log("exit-info", e.message); }
+  if (failed) { try { console.log(sh("logcat -d -b main,system,crash | grep -E 'ActivityManager: (Killing|Process|ANR)|lowmemorykiller|F DEBUG|F libc|FATAL|am_crash' | tail -60")); await shot("end"); console.log(sh("logcat -d -s TraitorsAlerts TraitorsFiles AndroidRuntime chromium | tail -60")); } catch {} }
   console.log(failed ? failed + " checks failed" : "all checks passed"); process.exit(failed ? 1 : 0);
 });
