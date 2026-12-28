@@ -50,6 +50,10 @@ final class WebFiles {
         int n = Prefs.of(app).getInt("web", 0);
         File d = new File(app.getFilesDir(), "web/" + n);
         dir = n > BuildConfig.BUILD && Prefs.of(app).getInt("webNative", 0) == BuildConfig.NATIVE && new File(d, "index.html").isFile() ? d : null;
+    }
+
+    /** Older files nobody uses any more. Not at the start, so the game opens at once. */
+    private void tidy() {
         File[] all = new File(app.getFilesDir(), "web").listFiles();
         if (all != null) for (File f : all) if (!f.equals(dir)) wipe(f);
     }
@@ -82,6 +86,7 @@ final class WebFiles {
         // the build test serves its own release; every other build only ever asks GitHub
         String from = BuildConfig.DEBUG ? Prefs.of(app).getString("release", null) : RELEASE;
         if (from == null) return "";
+        tidy();
         try {
             JSONObject v = new JSONObject(new String(get(from + "version.json", 20_000), StandardCharsets.UTF_8));
             int build = v.getInt("build");

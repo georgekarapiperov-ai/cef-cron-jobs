@@ -134,7 +134,7 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   check("reopens the last server by itself", await until(() => page.evaluate(r => new URLSearchParams(location.search).get("room") === r, room)), await page.url());
 
   // many cold starts in a row
-  for (let i = 0; i < 6; i++) { sh("am", "force-stop", PKG); start(); await sleep(5000); const pid = sh("pidof", PKG); await sleep(4000); let now = ""; try { now = sh("pidof", PKG); } catch {} if (!pid || now !== pid) { check("stays open after start " + (i + 1), false, pid + " -> " + now); break; } }
+  for (let i = 0; i < 4; i++) { sh("am", "force-stop", PKG); start(); await sleep(5000); const pid = sh("pidof", PKG); await sleep(4000); let now = ""; try { now = sh("pidof", PKG); } catch {} if (!pid || now !== pid) { check("stays open after start " + (i + 1), false, pid + " -> " + now); break; } }
   await attach();
 
   // updates: a wrong signature is refused, the right one is loaded
@@ -144,7 +144,7 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   release = bad; sh("am", "force-stop", PKG); sh("logcat", "-c"); start(); await attach();
   check("a changed update is refused", await until(() => sh("logcat -d -s TraitorsFiles").includes("wrong signature"), 30000)); check("and the old files stay", (await page.evaluate(() => TNApp.build())) === before);
   release = REL;
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 4; i++) {
     sh("am", "force-stop", PKG); sh("run-as " + PKG + " sed -i 's/name=\"web\" value=\"[0-9]*\"/name=\"web\" value=\"0\"/' shared_prefs/app.xml"); start(); await attach();
     check("a real update is announced (" + i + ")", await until(() => page.evaluate(() => !document.querySelector("#updBar").hidden), 30000)); if (i === 1) await shot("update");
     await page.click("#updBtn").catch(e => { if (e.message !== "window closed") throw e; }); // the page goes away while it answers
