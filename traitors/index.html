@@ -217,10 +217,60 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 .rolecard.f .display { color: var(--faithful); }
 .chat { list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); border-radius: var(--r); max-height: 46vh; overflow-y: auto; min-height: 120px; }
 .chat li { max-width: 85%; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 2px; }
-.chat li.me { align-self: flex-end; background: color-mix(in srgb, var(--traitor) 30%, var(--surface-2)); }
+.chat li.me { align-self: flex-end; background: color-mix(in srgb, var(--brass) 26%, var(--surface-2)); }
+.chat li button { align-self: flex-end; margin-top: 4px; }
 .chat li .from { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .chat li .when { font-size: 0.7rem; color: var(--muted); }
 .chat .empty { color: var(--muted); background: none; max-width: none; }
+.bar.top { align-items: flex-start; }
+.hbtns { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hbtns .row { gap: 6px; justify-content: flex-end; flex-wrap: nowrap; }
+.ico { min-width: 42px; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+#roleBtn, #notesBtn { min-width: 92px; }
+
+/* notes */
+.notes .chat { max-height: 52vh; min-height: 200px; }
+.threads { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.threads::-webkit-scrollbar { display: none; }
+.thread { all: unset; position: relative; flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.thread:focus-visible { outline: 3px solid var(--brass); border-radius: 10px; }
+.thread span:last-of-type { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread .tpic { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--surface-2); color: var(--brass); font-size: 1.35rem; box-shadow: 0 0 0 1.5px var(--line); }
+.thread.cur { color: var(--fg); } .thread.cur .tpic { box-shadow: 0 0 0 3px var(--brass); }
+.thread.gone .tpic { filter: grayscale(1) brightness(.6); }
+.badge { position: absolute; top: -3px; right: 2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--brass); color: var(--brass-ink); font: 800 .72rem/20px var(--body); text-align: center; }
+#nLock { padding: 12px; min-width: 50px; }
+
+/* rule book */
+.book details { background: var(--surface); border-radius: var(--r); padding: 2px 16px; }
+.book details[open] { padding-bottom: 16px; }
+.book summary { cursor: pointer; font-family: var(--display); font-weight: 800; padding: 14px 0; }
+.book p, .book ul, .book ol { margin: 0 0 10px; }
+.book details > :last-child { margin-bottom: 0; }
+
+/* items and the Escape Room */
+.itemico { font-size: 2.6rem; line-height: 1; }
+.itemcard .quick { justify-content: center; }
+.pcard { all: unset; box-sizing: border-box; position: relative; display: block; width: 72px; aspect-ratio: 2 / 3; border-radius: 8px; filter: drop-shadow(0 5px 8px #000a); transition: transform .15s ease; }
+button.pcard { cursor: pointer; }
+button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.pcard svg { display: block; width: 100%; height: 100%; }
+.pcard.sel { transform: translateY(-10px) scale(1.06); filter: drop-shadow(0 0 12px var(--brass)); }
+.pcard.out10 { opacity: .55; }
+.bigcard { width: min(56%, 190px); margin: 0 auto; }
+.opp { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--r); padding: 12px; }
+.opp.mine { background: color-mix(in srgb, var(--brass) 12%, var(--surface)); }
+.opp .who { flex: 0 0 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; overflow-wrap: anywhere; }
+.opp .who small { color: var(--brass); font-weight: 700; }
+.opp .vface { width: 54px; height: 54px; }
+.opp .hand { flex: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.taken { display: flex; align-items: center; gap: 14px; border-radius: var(--r); padding: 12px 16px; background: var(--surface-2); font-weight: 700; }
+.table10 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 8px; }
+.table10 .pcard { width: 100%; }
+
+/* network */
+.srv { background: var(--surface); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.srv .names1 { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -228,11 +278,11 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
 
   <section id="home" class="stack" hidden>
     <div class="wall" id="wall" aria-label="The players"></div>
-    <p class="label">Party game · 4 to 15 players</p>
+    <p class="label">Party game · 4 to 20 players</p>
     <h1>Traitors<br><em>Night</em></h1>
     <p class="label" id="ownerNote" style="color:var(--brass)" hidden></p>
     <p class="muted" id="homeLead">Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.</p>
-    <form id="joinForm" class="stack" autocomplete="off">
+    <form novalidate id="joinForm" class="stack" autocomplete="off">
       <label class="label" for="nameInput">Your name</label>
       <input id="nameInput" type="text" maxlength="16" placeholder="Type your name" required>
       <span class="label">Choose your portrait</span>
@@ -244,41 +294,39 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       </div>
       <input id="selfieIn" type="file" accept="image/*" capture="user" hidden>
       <input id="uploadIn" type="file" accept="image/*" hidden>
-      <button class="primary" id="joinBtn" type="submit">Create a room</button>
+      <button class="primary" id="joinBtn" type="submit">Create a server</button>
       <p class="err" id="homeErr" hidden></p>
-      <button class="ghost" id="installBtn" type="button" hidden>📲 Install the app</button>
+      <button class="ghost" type="button" data-rules>📖 Rule Book</button>
+      <button class="ghost" id="installBtn" type="button" hidden>📲 Get the app</button>
       <p class="banner" id="iosTip" hidden style="font-weight:600">On iPhone? For alerts when the game is closed, first tap <b>Share</b>, then <b>Add to Home Screen</b>. Open Traitors from your home screen and join from there.</p>
     </form>
     <div id="codeJoin" class="stack">
-      <label class="label" for="codeInput">Got a room code?</label>
+      <label class="label" for="codeInput">Got a server code or a link?</label>
       <div class="row">
-        <input id="codeInput" class="grow" type="text" maxlength="8" placeholder="e.g. KWMPT" style="text-transform:uppercase">
+        <input id="codeInput" class="grow" type="text" maxlength="60000" placeholder="KWMPT, or paste the link" autocapitalize="characters" autocomplete="off">
         <button id="codeBtn" type="button">Join</button>
       </div>
+      <button class="small ghost" id="backBtn" type="button" hidden></button>
     </div>
-    <div class="panel">
-      <ol class="rules">
-        <li><b>Join with the link</b> and type your name.</li>
-        <li><b>The game secretly picks the Traitors.</b> Everyone else is Faithful. Only you can see your role.</li>
-        <li><b>Each day starts with a mission</b>: a real-life challenge for a small team. Anyone on the team can secretly sabotage it. A won mission grows the prize pot and gives one team member a secret shield: if the Traitors pick them that night, nobody dies.</li>
-        <li><b>Then the round table:</b> you argue it out in person, then everyone votes. Most votes is banished and their role is shown. A tie means a revote between the tied players.</li>
-        <li><b>Each night</b> the Traitors meet in their secret chat and have hours to agree on one Faithful to murder. The victim gets a letter.</li>
-        <li><b>When two Traitors are found</b>, the last Traitor may, for one night only, secretly try to recruit a Faithful instead of murdering.</li>
-        <li><b>Faithful win</b> when every Traitor is banished. <b>Traitors win</b> when there are as many of them as Faithful left.</li>
-      </ol>
-    </div>
+    <button class="ghost" id="netBtn" type="button" hidden>🌐 Game network</button>
   </section>
 
   <section id="roomView" class="stack" hidden>
-    <div class="bar">
-      <div><span class="label">Room</span><br><span class="code" id="roomCode"></span></div>
-      <div class="row">
-        <span class="muted" style="font-size:.85rem"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></span>
-        <button class="small ghost" id="bellBtn" type="button" aria-label="Alerts">Alerts</button>
-        <button class="small primary" id="roleBtn" type="button" hidden>My role</button>
-        <button class="small ghost" id="leaveBtn" type="button">Leave</button>
+    <div class="bar top">
+      <div><span class="label">Server</span><br><span class="code" id="roomCode"></span><br>
+        <span class="muted" style="font-size:.85rem"><span class="dot" id="connDot"></span><span id="connText">Connecting</span></span></div>
+      <div class="hbtns">
+        <div class="row">
+          <button class="small ghost ico" id="leaveBtn" type="button">Leave</button>
+          <button class="small ghost ico" type="button" data-rules aria-label="Rule Book">📖</button>
+          <button class="small ghost ico" id="bellBtn" type="button" aria-label="Alerts">🔔</button>
+          <button class="small primary" id="roleBtn" type="button" hidden>My role</button>
+        </div>
+        <button class="small" id="notesBtn" type="button" hidden>Notes</button>
       </div>
     </div>
+    <div class="banner stack" id="admBar" hidden><span id="admTxt"></span><div class="row" style="justify-content:center"><button class="small" id="admCtl" type="button"></button><button class="small ghost" id="admJoin" type="button">Join as a player</button></div></div>
+    <p class="muted center" id="admHere" hidden style="font-size:.85rem">👑 The admin is looking at this server.</p>
 
     <div class="banner row" id="moveNote" hidden><span class="grow" id="moveNoteTxt"></span><button class="small ghost" id="moveNoteX" type="button">OK</button></div>
     <div class="panel stack alerts" id="alerts" hidden></div>
@@ -290,7 +338,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
       <div class="stack">
         <span class="label">Send this link to everyone playing</span>
         <div class="share">
-          <input id="shareLink" type="text" readonly aria-label="Room link">
+          <input id="shareLink" type="text" readonly aria-label="Server link">
           <button class="small" id="copyBtn" type="button">Copy</button>
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
@@ -298,8 +346,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
           <button class="small ghost" id="qrBtn" type="button">Show QR code</button>
         </div>
         <div id="qrBox" class="qrbox" hidden></div>
-        <p class="muted" style="font-size:.85rem">Anyone can play on any phone: open the link, no download. To get it like an app with alerts, install it to the home screen.</p>
-        <button class="small ghost" id="installBtn2" type="button">📲 Install the app</button>
+        <p class="muted" style="font-size:.85rem">Anyone can play on any phone: open the link and join. With the app the game has its own icon and sends alerts.</p>
+        <button class="small ghost" id="installBtn2" type="button">📲 Get the app</button>
       </div>
       <div class="stack">
         <span class="label">How long is the game?</span>
@@ -344,6 +392,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
           <button type="button" data-x="off" aria-pressed="false">Missions off</button>
         </div>
       </div>
+      <div class="stack" id="hidWrap" hidden>
+        <span class="label">Hidden game (only you see this)</span>
+        <div class="seg" id="hSeg" style="grid-template-columns:repeat(3,1fr)">
+          <button type="button" data-h="off" aria-pressed="false">Off</button>
+          <button type="button" data-h="rules" aria-pressed="false">By the rules</button>
+          <button type="button" data-h="often" aria-pressed="false">More often</button>
+        </div>
+        <p class="muted" id="hidNote" style="font-size:.88rem"></p>
+      </div>
       <button class="primary" id="startBtn" type="button">Choose the Traitors</button>
       <p class="muted center" id="lobbyNote"></p>
     </div>
@@ -366,20 +423,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
     </div>
     <div id="roleCard"></div>
     <div id="matesWrap" class="stack" hidden></div>
-    <div id="chatWrap" class="stack" hidden>
-      <span class="label" id="chatLabel">Traitors' chat</span>
-      <ul class="chat" id="chat" aria-live="polite"></ul>
-      <div id="quickWrap" class="stack" hidden></div>
-      <div id="phraseWrap" class="phrases"></div>
-      <form id="chatForm" class="row" autocomplete="off">
-        <input id="chatInput" class="grow" type="text" maxlength="300" placeholder="Write a message">
-        <button class="primary" id="chatSend" type="submit">Send</button>
-      </form>
-    </div>
-    <div id="notesWrap" class="stack" hidden>
-      <label class="label" for="notes">Your private notes</label>
-      <textarea id="notes" placeholder="Who is acting strange? Notes stay on this phone."></textarea>
-    </div>
+    <div id="itemsWrap" class="stack" hidden></div>
     <div id="moveWrap" class="stack" hidden>
       <span class="label">Play on another phone</span>
       <p class="muted">Opening the game in another browser, app or phone? Copy your move link and open it there. Your seat, role and notes go with you. Keep it secret: whoever opens it plays as you.</p>
@@ -388,10 +432,93 @@ input::placeholder, textarea::placeholder { color: var(--muted); font-weight: 50
   </div>
 </div>
 
+<div class="sheet" id="notesSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nHead">
+  <div class="wrap notes">
+    <div class="bar"><span class="display" id="nHead" style="font-size:1.3rem">Notes</span><button class="small ghost" id="nClose" type="button">Hide</button></div>
+    <div class="threads" id="nThreads"></div>
+    <div><h2 id="nTitle"></h2><p class="muted" id="nSub" style="font-size:.88rem"></p></div>
+    <div id="nQuick" class="stack" hidden></div>
+    <ul class="chat" id="nChat" aria-live="polite"></ul>
+    <div id="nPhrases" class="phrases"></div>
+    <form id="nForm" class="row" autocomplete="off">
+      <button class="ghost" id="nLock" type="button"></button>
+      <input id="nInput" class="grow" type="text" maxlength="300" placeholder="Write a message">
+      <button class="primary" id="nSend" type="submit">Send</button>
+    </form>
+  </div>
+</div>
+
+<div class="sheet" id="ruleSheet" hidden role="dialog" aria-modal="true" aria-labelledby="ruleHead">
+  <div class="wrap book">
+    <div class="bar"><h2 id="ruleHead">📖 Rule Book</h2><button class="small ghost" id="ruleClose" type="button">Close</button></div>
+    <details open><summary>What this game is</summary>
+      <p>You are guests in a castle. A few of you are secretly <b class="tag-t">Traitors</b>. Everyone else is <b class="tag-f">Faithful</b>. By day you play missions, talk and vote somebody out. By night the Traitors strike.</p>
+      <p><b>The Faithful win</b> when every Traitor has been banished. <b>The Traitors win</b> when there are as many of them as Faithful left. The winners take the pot.</p>
+      <p>4 to 20 can play. It is best with 9 or more.</p></details>
+    <details><summary>The roles</summary>
+      <p>The game picks the Traitors by pure chance when the host starts it: up to 3, and at most one in three players. Nobody else knows who they are, not even the host or the admin.</p>
+      <p><b>Faithful:</b> find the Traitors and vote them out. You don't know who else is Faithful.</p>
+      <p><b>Traitor:</b> blend in, vote like everybody else, and agree every night on who is murdered. You meet the other Traitors on the first night.</p>
+      <p><b>My role</b> (top right) shows your role and your items. Read it where nobody sees your screen.</p></details>
+    <details><summary>One day in the castle</summary>
+      <ol class="rules"><li><b>Mission.</b> A challenge you play for real.</li><li><b>Round table.</b> You talk. Who is lying?</li><li><b>Vote.</b> Everybody votes in secret.</li><li><b>30 seconds</b> for the Ring.</li><li><b>The votes are read out</b> one by one. Each player has 30 seconds to explain.</li><li><b>1 minute</b> for the Necklace, then the role of the banished player is shown.</li><li><b>Night.</b> The Traitors choose.</li><li><b>Breakfast.</b> You see who did not come down.</li></ol>
+      <p>The host chooses how long the game lasts: one evening, or 1 to 5 days. The app then plans how many rounds you play each day and how long each part takes. The night is always the longest. A new day never starts between 23:00 and 9:00.</p></details>
+    <details><summary>Missions and the pot</summary>
+      <p>Sometimes a <b>small team</b> plays, sometimes <b>everybody</b>. Those who play also lay a secret card: <b>Help</b> or <b>Sabotage</b>. Nobody ever learns who sabotaged. The mission counts only if the challenge is won and every card is Help.</p>
+      <p>A won mission adds 1,000 gold to the pot, and one of the players who played it finds an item. That can be a Traitor too.</p>
+      <p>If you forget to lay your card before the time is up, it counts as Help.</p></details>
+    <details><summary>The items</summary>
+      <p><b>🛡️ The Shield</b> protects its holder for the coming night. If the Traitors come for them, nobody dies.</p>
+      <p><b>🗡️ The Dagger</b> makes your vote count as 2, once, against one person. Use it at the next round table or keep it for a later one.</p>
+      <p><b>💍 The Ring</b> takes away 2 votes against you, once. Use it in the 30 seconds after everyone has voted, before the votes are read out. You don't know yet how many votes you have.</p>
+      <p><b>📿 The Necklace</b> brings back somebody the table just banished, even yourself, once. Use it in the minute before the role is shown. The role then stays secret, and nobody is told who used it. It is only found in missions for everybody.</p>
+      <p><b>Who knows about an item?</b> It changes every time:</p>
+      <ul class="rules"><li>Shield and Dagger: everybody, or only one or two players, or only the finder.</li><li>Ring: everybody or a small group, never only the finder.</li><li>Necklace: only the finder.</li></ul>
+      <p>If only the finder knows, they may show the item to one player: a Shield or Dagger within 2 minutes of seeing it, the Necklace at any time. After a mission press <b>Look in secret</b>. Everybody should, so nobody can tell who found something.</p>
+      <p>Except for the Shield, you can save an item for as long as you are in the game. If you leave the game, your items are lost.</p></details>
+    <details><summary>The vote</summary>
+      <p>Your vote stays secret until everybody has voted, and you can change it until then. The player with the most votes is banished.</p>
+      <p>In a tie you vote again, only for the tied players. After three ties chance decides. If nobody votes, nobody leaves.</p>
+      <p>Banished players may watch, but no longer vote, write or speak at the table.</p></details>
+    <details><summary>The night</summary>
+      <p>The Traitors choose one Faithful together. If they don't agree, the one with the most votes is murdered. Their choice is saved, so they can close the app. The murdered player gets a sealed letter.</p>
+      <p>In a game with 3 Traitors, when two have been found, the last one gets one special night. Instead of murdering they may send one Faithful a secret offer. A yes makes that player a Traitor. After a no, nothing changes. Nobody is murdered that night.</p></details>
+    <details><summary>The hidden game</summary>
+      <p>Somewhere in the castle there is <b>a hidden game</b>. You will know it when it finds you.</p></details>
+    <details><summary>Notes</summary>
+      <p>The <b>Notes</b> button is at the top right, under My role. At night it is at the bottom of the page.</p>
+      <ul class="rules"><li><b>Everybody:</b> one chat for the whole game.</li><li><b>Notes:</b> your own page.</li><li><b>A player's picture:</b> a private chat only the two of you can read.</li></ul>
+      <p>The Traitors' secret chat is in there too, and it looks exactly like everybody else's Notes. So what you see on somebody's phone proves nothing. The app never shows a role in Notes.</p>
+      <p>The lock next to the text box is on every phone too. Closed, it makes sure that only you read what you write. If you are Faithful, your own page is always private.</p>
+      <p>Tap your own message to delete it. If you are out of the game you can read, but not write.</p></details>
+    <details><summary>Host, admin and servers</summary>
+      <p>Every game runs on its own <b>server</b> with a short code. Whoever creates a server hosts it. The host chooses the settings, starts the game, can give any part more time or skip it, and enters whether a mission was won.</p>
+      <p>The <b>admin</b> of Traitors Night hosts every server they join, and is the only host of the servers they create. The admin can see all servers, who plays on them and how far they are, and can open or close them. When the admin is looking at your server, it says so at the top. The admin can't see roles, secret items, notes or chats.</p></details>
+    <details><summary>Your phone</summary>
+      <p><b>Alerts</b> tell you when a part begins, even when the game is closed. They never say who the Traitors are.</p>
+      <p>The game goes on when phones are closed: when the time is up, any phone that is open moves it on. If a phone is lost, the others can still show the role of its banished player.</p>
+      <p>To change phones, open My role and copy your <b>move link</b>. Open it on the new phone. Keep it secret: whoever opens it plays as you.</p>
+      <p><b>Your portrait:</b> take a picture or upload one. The app puts you in front of a castle backdrop, like the other portraits.</p></details>
+    <button class="primary" type="button" id="ruleDone">I am ready</button>
+  </div>
+</div>
+
+<div class="sheet" id="netSheet" hidden role="dialog" aria-modal="true" aria-labelledby="netHead">
+  <div class="wrap">
+    <div class="bar"><h2 id="netHead">🌐 Game network</h2><button class="small ghost" id="netClose" type="button">Close</button></div>
+    <p class="muted" id="netInfo"></p>
+    <div class="stack"><span class="label">Who may host a server?</span>
+      <div class="seg" id="netSeg" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-o="1" aria-pressed="true">Everybody, on their own</button><button type="button" data-o="0" aria-pressed="false">Only me</button></div>
+      <p class="muted" style="font-size:.88rem">Servers you create never have another host. On any server you join, you are the host.</p></div>
+    <div class="stack" id="netList"></div>
+  </div>
+</div>
+
+<div class="letter" id="askBox" hidden role="dialog" aria-modal="true" aria-labelledby="askText"><div class="paper"><p id="askText"></p><button class="primary" id="askYes" type="button"></button><button class="ghost" id="askNo" type="button" style="color:#2a1f14">Cancel</button></div></div>
 <div class="letter" id="letter" hidden role="dialog" aria-modal="true"></div>
 <div class="letter" id="installGuide" hidden role="dialog" aria-modal="true" aria-labelledby="igTitle">
   <div class="paper stack" style="font-family:inherit">
-    <h2 id="igTitle" style="margin:0">Install Traitors Night</h2>
+    <h2 id="igTitle" style="margin:0">Get Traitors Night</h2>
     <div id="igBody" class="stack"></div>
     <button class="primary" id="igClose" type="button">Got it</button>
   </div>
@@ -473,7 +600,7 @@ async function loadOwner() {
     const t = enc8.encode("check");
     if (!await subtle.verify(ECDSA_SIGN, ownerPub, await subtle.sign(ECDSA_SIGN, k, t), t)) throw new Error("mismatch");
     ownerKey = k; store.set("owner", d);
-    if (m) ownerNote = "This phone is now the host of every game.";
+    if (m) ownerNote = "You are the admin now. This phone hosts every server it joins.";
   } catch { if (m) homeErr = "That host link is not valid."; }
 }
 async function prepareOwnSig() {
@@ -488,17 +615,30 @@ function ownerPid() {
 
 /* ---------- identity + room ---------- */
 const params = new URLSearchParams(location.search);
+// inside the Android app a small bridge (TNApp) gives the page alerts, sharing and updates
+const APP = window.TNApp || null;
+const WEB_URL = "https://raw.githack.com/georgekarapiperov-ai/cef-cron-jobs/main/traitors/index.html";
+const APK_URL = "https://github.com/georgekarapiperov-ai/cef-cron-jobs/releases/download/traitors-app/TraitorsNight.apk";
+const pageUrl = () => (APP ? WEB_URL : location.origin + location.pathname);
+const go = (q, hash) => { history.replaceState(null, "", location.pathname + q + (hash || "")); location.reload(); };
+const brokerQ = () => (params.get("broker") ? "&broker=" + encodeURIComponent(params.get("broker")) : "") + (params.get("tscale") ? "&tscale=" + params.get("tscale") : "") + (params.get("ntfy") ? "&ntfy=" + encodeURIComponent(params.get("ntfy")) : "");
+async function copyText(t) {
+  if (APP) { try { APP.copy(t); return true; } catch {} }
+  try { await navigator.clipboard.writeText(t); return true; } catch {}
+  const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch {} a.remove(); return ok;
+}
 const BROKER = params.get("broker") || "wss://broker.emqx.io:8084/mqtt";
 const cleanRoom = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 let room = cleanRoom(params.get("room"));
 // the home-screen app reopens the room you were playing in
-if (!room && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) {
+if (!room && !params.get("home") && !params.get("net") && (APP || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) {
   const last = cleanRoom(store.get("lastRoom"));
-  if (last && store.get("in:" + last)) { room = last; try { history.replaceState(null, "", location.pathname + "?room=" + room); } catch {} }
+  if (last && store.get("in:" + last)) { room = last; try { history.replaceState(null, "", location.pathname + "?room=" + room + brokerQ()); } catch {} }
 }
 let moveNote = "", homeErr0 = "";
 // a move link (#move=...) carries a player's seat to this browser or phone
-const MOVE_SKIP = /^(state|push|owner)/;
+const MOVE_SKIP = /^(state|push|owner|chat|talks)/;
 (() => {
   const m = location.hash.match(/^#move=([A-Za-z0-9_-]+)$/);
   if (!m) return;
@@ -530,11 +670,11 @@ function moveLink() {
   const bytes = enc8.encode(JSON.stringify({ v: 1, r: room, k }));
   let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
   const q = new URLSearchParams(); q.set("room", room); if (params.get("broker")) q.set("broker", params.get("broker"));
-  return location.origin + location.pathname + "?" + q.toString() + "#move=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return pageUrl() + "?" + q.toString() + "#move=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 let pid = store.get("pid"); if (!pid) { pid = rid(10); store.set("pid", pid); }
 let myName = clip(store.get("name"), 16);
-const MAX = 15;
+const MAX = 20;
 // tscale shortens every timer (only used for testing); ntfy can point at another ntfy server
 const SCALE = Math.max(0.0002, Number(params.get("tscale")) || 1);
 const NTFY = (params.get("ntfy") || "https://ntfy.sh").replace(/\/+$/, "");
@@ -544,14 +684,15 @@ if (!/^tn-[a-z0-9]{12,30}$/.test(myTopic || "")) { myTopic = "tn-" + rid(18); st
 let client = null, connected = false, ready = false, joined = false, wantJoin = false, homeErr = homeErr0;
 let state = null;
 const players = new Map();
-const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {}, ph: {}, esc: {}, esc2: {}, rs: {}, ns: {}, npick: {} };
+const bag = { role: {}, seen: {}, vote: {}, pick: {}, chat: {}, reveal: {}, gk: {}, card: {}, played: {}, offer: {}, ans: {}, welcome: {}, ph: {}, esc: {}, esc2: {}, rs: {}, ns: {}, npick: {},
+  nres: {}, use: {}, show: {}, here: {}, ord: {}, msg: {}, dm: {}, adm: {} };
 let myRole = null, roleErr = false, gkKey = null, gkFor = null, pickH = null;
 const verified = {}, pickDec = {}, chatDec = {}, sent = new Set(), acted = new Set();
 let chatLoadedFor = null, sheetOpen = false, alertsOpen = false;
 let myOffer = null, offerTried = {}, ansDone = {};
 
 const base = () => "traitorsnight/v1/" + room + "/";
-const sorted = () => [...players.entries()].map(([id, p]) => ({ id, ...p })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
+const sorted = () => [...players.entries()].filter(([, p]) => !p.adm).map(([id, p]) => ({ id, ...p })).sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
 const G = () => (state && state.gid) || "";
 const inRoster = id => !!(state && state.roster && state.roster.some(r => r.id === id));
 const isAlive = id => !!(state && state.alive && state.alive.includes(id));
@@ -559,10 +700,36 @@ function nameOf(id) {
   const r = state && state.roster && state.roster.find(x => x.id === id);
   return (r && r.name) || (players.get(id) || {}).name || "Someone";
 }
+// The admin (the phone opened once with the private owner link) hosts every server it is in. A server the admin made
+// never has another host. On a server somebody else made, that person hosts it while the admin is away.
+const NET = "traitorsnight/v1/";
+let admView = false, admOn = false; // the admin looking at a server without playing on it; admOn: and hosting it
+let netCfg = null, netOpen = true;
+async function setNetCfg(c, cached) {
+  if (!c || typeof c.open !== "boolean" || !(c.ts > ((netCfg || {}).ts || 0))) return;
+  try { if (!cached && !await subtle.verify(ECDSA_SIGN, ownerPub, unb64(c.sig), enc8.encode("traitorsnight-net:" + c.open + ":" + c.ts))) return; } catch { return; }
+  netCfg = c; netOpen = c.open;
+  if (!cached) { store.set("netCfg", JSON.stringify(c)); render(); if (state) autoActions(); }
+}
+// the admin closed this server for good
+async function onClosed(d) {
+  try { if (!d || !await subtle.verify(ECDSA_SIGN, ownerPub, unb64(d.sig), enc8.encode("traitorsnight-close:" + room + ":" + d.ts))) return; } catch { return; }
+  const code = room;
+  store.del("in:" + code); store.del("state:" + code);
+  joined = wantJoin = admView = admOn = false; state = null; players.clear();
+  if (client) { client.end(true); client = null; }
+  room = ""; homeErr = "Server " + code + " was closed by the admin.";
+  try { history.replaceState(null, "", location.pathname + "?home=1" + brokerQ()); } catch {}
+  render();
+}
 function hostId() {
   if (!state) return null;
-  // only the owner's phone (opened once with the private owner link) can ever be the host
-  return ownerPid();
+  const o = ownerPid();
+  if (o) return o;
+  if (state.owned !== false || !netOpen) return null;
+  if (state.host && players.has(state.host)) return state.host;
+  const first = sorted()[0];
+  return first ? first.id : null;
 }
 const isHost = () => hostId() === pid;
 // a role is known when the player's phone revealed it (checked against the deal), or, if that phone is lost, when the host set it
@@ -600,7 +767,7 @@ function fate(id) {
   if (!state || state.phase === "lobby" || !state.roster || !inRoster(id) || isAlive(id)) return null;
   const q = seqInfo(), hidden = q && !q.done ? (state.phase === "banished" ? state.out : state.victim) : null;
   if (id === hidden) return null;
-  return state.log.some(l => l.kind === "banish" && l.who === id) ? (roleOf(id) || "banished") : "murdered";
+  return banished(id) ? (roleOf(id) || "banished") : "murdered";
 }
 function renderWall() {
   const w = $("wall"); w.replaceChildren();
@@ -635,9 +802,13 @@ function renderPicker() {
 /* ---------- network ---------- */
 function connect() {
   if (client || !room) return;
-  client = mqtt.connect(BROKER, { clientId: "tn_" + pid + "_" + rid(4), clean: true, reconnectPeriod: 2000, connectTimeout: 12000, keepalive: 30 });
+  const opts = { clientId: "tn_" + pid + "_" + rid(4), clean: true, reconnectPeriod: 2000, connectTimeout: 12000, keepalive: 30 };
+  if (admView) opts.will = { topic: base() + "adm/" + pid, payload: "", qos: 1, retain: true };
+  client = mqtt.connect(BROKER, opts);
   client.on("connect", () => {
     connected = true;
+    client.subscribe(NET + "_net/config", { qos: 1 });
+    if (admView) send("adm/" + pid, { t: Date.now() });
     client.subscribe(base() + "#", { qos: 1 }, () => {
       clearOldBots();
       if (joined) announce();
@@ -650,10 +821,15 @@ function connect() {
     const sub = topic.slice(base().length);
     let data = null;
     if (payload && payload.length) { try { data = JSON.parse(payload.toString()); } catch { return; } }
+    if (topic === NET + "_net/config") { setNetCfg(data); return; }
+    if (sub === "closed") { if (data) onClosed(data); return; }
     const parts = sub.split("/"), type = parts[0], key = parts.slice(1).join("/");
     if (sub === "state") onState(data);
     else if (type === "p") onPlayer(parts[1], data);
-    else if (bag[type] && key) { if (data && typeof data === "object") bag[type][key] = data; else delete bag[type][key]; }
+    else if (bag[type] && key) {
+      if (data && typeof data === "object") bag[type][key] = data;
+      else { delete bag[type][key]; if (type === "msg" || type === "dm") talkGone.add(type[0] + key); else if (type === "chat") delete chatDec[key]; }
+    }
     else return;
     refresh();
   });
@@ -676,7 +852,8 @@ function onPlayer(id, data) {
   if (!/^[a-z0-9]{6,16}$/.test(id)) return;
   if (!data || typeof data !== "object") {
     players.delete(id);
-    if (id === pid && joined) { joined = false; wantJoin = false; store.del("in:" + room); homeErr = "You were removed from this room. You can join again."; }
+    if (id === pid) admOn = false;
+    if (id === pid && joined) { joined = false; wantJoin = false; store.del("in:" + room); homeErr = "You were removed from this server. You can join again."; }
     return;
   }
   const name = clip(data.name, 16), t = Number(data.t);
@@ -685,10 +862,14 @@ function onPlayer(id, data) {
   const own = typeof data.own === "string" && data.own.length < 200 ? data.own : null;
   const av = (Number(data.av) >= 1 && Number(data.av) <= AV_N) || Number(data.av) === PHOTO ? Number(data.av) : null;
   const nt = typeof data.nt === "string" && /^tn-[a-z0-9]{12,30}$/.test(data.nt) ? data.nt : null;
-  players.set(id, { name, t, pub, own, av, nt });
+  if (id === pid && !joined && !(data.adm === 1 && admView)) { if (admView) admOn = false; }
+  if (id === pid && data.adm === 1 && admView) admOn = true;
+  players.set(id, { name, t, pub, own, av, nt, adm: data.adm === 1 && !!own });
 }
-const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "banished", "night", "morning", "over"];
+const PHASES = ["lobby", "reveal", "mission", "mresult", "talk", "vote", "ring", "banished", "night", "escape", "morning", "over"];
+let oldApp = false;
 function onState(s, fromCache) {
+  if (s && s.phase && !PHASES.includes(s.phase)) oldApp = true;
   if (!s || typeof s !== "object" || typeof s.v !== "number" || typeof s.by !== "string" || !PHASES.includes(s.phase)) return;
   if (state && !(s.v > state.v || (s.v === state.v && s.by < state.by))) return;
   s.log = Array.isArray(s.log) ? s.log.slice(-80) : [];
@@ -698,8 +879,8 @@ function onState(s, fromCache) {
   if (!fromCache) { store.set("state:" + room, JSON.stringify(s)); localAlert(prev, s); }
 }
 function setState(patch) {
-  if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), jump: null }, patch);
-  state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8) });
+  if (patch.phase && patch.phase !== (state && state.phase)) patch = Object.assign({ phaseAt: Date.now(), jump: null, extra: 0 }, patch);
+  state = Object.assign({}, state, patch, { v: (state ? state.v : 0) + 1, by: rid(8), at: Date.now() });
   store.set("state:" + room, JSON.stringify(state));
   send("state", state);
   refresh();
@@ -720,11 +901,6 @@ async function derive() {
     const k = id + "|" + p.own;
     if (p.own && !(k in ownerOk)) { try { ownerOk[k] = await subtle.verify(ECDSA_SIGN, ownerPub, unb64(p.own), ownMsg(room, id)); } catch { ownerOk[k] = false; } }
   }
-  for (const [, p] of players) if (!(p.name in leadOk)) {
-    // the first word counts too, so "George K" or a name with an emoji still matches
-    const first = String(p.name).normalize("NFC").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean)[0] || "";
-    leadOk[p.name] = LEADS.has(await seatOf(p.name)) || (!!first && LEADS.has(await seatOf(first)));
-  }
   const g = G();
   if (!g) return;
   if (!myRole || myRole.gid !== g) {
@@ -734,7 +910,7 @@ async function derive() {
     if (!myRole && box && state.dealerPub && myKeys) {
       try {
         const r = JSON.parse(await unseal(await aesFor(myKeys.priv, state.dealerPub), box));
-        myRole = { gid: g, role: r.role, salt: r.salt, gk: r.gk, mates: Array.isArray(r.mates) ? r.mates : [], nks: Array.isArray(r.nks) ? r.nks : [] };
+        myRole = { gid: g, role: r.role, salt: r.salt, gk: r.gk, ck: r.ck || null, mates: Array.isArray(r.mates) ? r.mates : [], nks: Array.isArray(r.nks) ? r.nks : [] };
         store.set("role:" + room + ":" + g, JSON.stringify(myRole));
       } catch { roleErr = true; }
     }
@@ -762,7 +938,7 @@ async function derive() {
       if (!k.startsWith(g + "/") || chatDec[k]) continue;
       try {
         const m = JSON.parse(await unseal(gkKey, bag.chat[k])); chatDec[k] = { from: String(m.from), text: clip(m.text, 300), ts: Number(m.ts) || 0 }; changed = true;
-        if (m.from !== pid && Date.now() - chatDec[k].ts < 120000 && isTraitor()) ping("Traitors Night", "New private message");
+        if (m.from !== pid && Date.now() - chatDec[k].ts < 120000 && isTraitor()) ping("Traitors Night", NEW_MSG);
       } catch {}
     }
     if (changed && isTraitor()) {
@@ -772,9 +948,11 @@ async function derive() {
     for (const k in bag.pick) {
       if (!k.startsWith(g + "/")) continue;
       if (pickDec[k] && pickDec[k].raw === bag.pick[k]) continue;
-      try { const m = JSON.parse(await unseal(gkKey, bag.pick[k])); pickDec[k] = { raw: bag.pick[k], pid: String(m.pid), target: String(m.target) }; } catch {}
+      try { const m = JSON.parse(await unseal(gkKey, bag.pick[k])); pickDec[k] = { raw: bag.pick[k], pid: String(m.pid), target: m.target ? String(m.target) : null, marks: Array.isArray(m.marks) ? m.marks : [] }; } catch {}
     }
+    if (isTraitor() && state.phase === "night" && state.hid === state.day) await storeMarks(g);
   }
+  await readTalks(g);
   // recruitment letter: every phone tries to open it, only the chosen Faithful can
   if (myKeys) for (const k in bag.offer) {
     if (!k.startsWith(g + "/") || offerTried[k]) continue;
@@ -788,7 +966,7 @@ async function derive() {
   if (myOffer && myOffer.key.startsWith(g + "/") && store.get("ans:" + room + ":" + myOffer.key) === "yes" && bag.welcome[myOffer.key] && !isTraitor()) {
     try {
       const w = JSON.parse(await unseal(await importGk(myOffer.ak), bag.welcome[myOffer.key]));
-      myRole = { gid: g, role: "traitor", salt: String(w.salt), gk: String(w.gk), mates: Array.isArray(w.mates) ? w.mates : [pid], nks: Array.isArray(w.nks) ? w.nks : [], recruited: true };
+      myRole = { gid: g, role: "traitor", salt: String(w.salt), gk: String(w.gk), ck: myRole ? myRole.ck : null, mates: Array.isArray(w.mates) ? w.mates : [pid], nks: Array.isArray(w.nks) ? w.nks : [], recruited: true };
       store.set("role:" + room + ":" + g, JSON.stringify(myRole));
       gkFor = null; again = true;
       ping("Traitors Night", "You are now a Traitor.");
@@ -805,8 +983,10 @@ async function derive() {
 /* ---------- pacing ---------- */
 // minutes for every timer; "3d" spreads the game over three days, "eve" fits one evening
 const PACE = {
-  "3d": { talk: [30, 60, 90, 120], talkDef: 60, vote: 30, night: 120, gap: 60, mission: 120, mres: 10, roles: 60, noreveal: 30, pause: 5 },
-  eve: { talk: [2, 5, 10, 15], talkDef: 5, vote: 5, night: 4, gap: 1, mission: 15, mres: 1, roles: 5, noreveal: 3, pause: 0.5 }
+  "3d": { talk: [30, 60, 90, 120], talkDef: 60, vote: 30, night: 120, gap: 60, mission: 120, mres: 10, roles: 60, noreveal: 30, pause: 5,
+    gather: 45, turn: 1.5, show: 0.25, draw: 1 },
+  eve: { talk: [2, 5, 10, 15], talkDef: 5, vote: 5, night: 4, gap: 1, mission: 15, mres: 3, roles: 5, noreveal: 3, pause: 0.5,
+    gather: 3, turn: 1, show: 0.2, draw: 0.75 }
 };
 const paceOf = s => (s && s.pace === "eve" ? "eve" : "3d");
 // "over several days": the timers come from a plan made for the number of days and players
@@ -823,6 +1003,9 @@ const P = () => { const b = PACE[paceOf(state)]; return state && state.plan && p
 const mins = m => m * 60000 * SCALE;
 const after = m => Date.now() + mins(m);
 const EXPLAIN = 30000;
+const RING_MS = 30000;  // after every vote: time to use the ring, even when nobody has it
+const NECK_MS = 60000;  // before every role is shown: time to use the necklace, even when nobody has it
+const extra = () => (state && Number(state.extra)) || 0;
 // in the 3-day game, a new day never starts in the middle of the night
 function dayStartAt(t) {
   if (paceOf(state) !== "3d" || SCALE !== 1) return t;
@@ -837,11 +1020,11 @@ function clockAt(t) {
 }
 
 /* ---------- alerts ---------- */
-const roomLink = () => location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+const roomLink = () => pageUrl() + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
 // alerts of a finished or muted game are dropped by sw.js on this phone (it reads this list)
 async function muteList() { try { const c = await caches.open("tn-mute"); const r = await c.match("mute"); return { c, m: r ? await r.json() : {} }; } catch { return { c: null, m: {} }; } }
-async function muteGame(r, g) { const { c, m } = await muteList(); if (!c || m[r] === g) return; m[r] = g; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
-async function unmuteRoom(r) { const { c, m } = await muteList(); if (!c || !(r in m)) return; delete m[r]; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
+async function muteGame(r, g) { if (APP) { try { APP.mute(r, g); } catch {} return; } const { c, m } = await muteList(); if (!c || m[r] === g) return; m[r] = g; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
+async function unmuteRoom(r) { if (APP) return; const { c, m } = await muteList(); if (!c || !(r in m)) return; delete m[r]; await c.put("mute", new Response(JSON.stringify(m), { headers: { "Content-Type": "application/json" } })); }
 let mutedFor = null;
 function syncMute() {
   if (!state || !state.gid || !room) return;
@@ -863,8 +1046,8 @@ function notify(ids, title, message, at) {
   for (const id of new Set(ids)) { const p = players.get(id); if (p && p.nt) ntfyPost(p.nt, title, message, at); }
 }
 const everyone = () => (state && state.roster ? state.roster.map(r => r.id) : sorted().map(p => p.id));
-const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mission: "A new mission has started.", talk: "The round table is open.", vote: "Voting is open.",
-  banished: "All votes are in.", night: "Night falls.", morning: "Morning in the castle.", over: "Game over." };
+const PHASE_TXT = { reveal: "The game has begun. Read your role in private.", mission: "A new mission has started.", talk: "The round table is open.", vote: "Voting is open.", ring: "All votes are in.",
+  banished: "The votes are being revealed.", night: "Night falls.", escape: "The night is not over yet.", morning: "Morning in the castle.", over: "Game over." };
 function ping(title, body) {
   try { navigator.vibrate && navigator.vibrate(120); } catch {}
   // phones with push alerts on already get these from ntfy
@@ -907,7 +1090,11 @@ async function pushSub(ask) {
   store.set("push", "1"); pushState = "on";
   return true;
 }
+// the Android app listens for alerts itself: no browser push needed
+const appAlerts = () => { try { return APP.alertsState() === "on" ? "on" : "off"; } catch { return "off"; } };
+window.TNResume = () => { if (APP) pushState = appAlerts(); render(); };
 async function enablePush() {
+  if (APP) { alertMsg = ""; APP.alertsOn(myTopic, NTFY); setTimeout(render, 400); return; }
   alertMsg = "Turning alerts on…"; render();
   try {
     await pushSub(true);
@@ -922,6 +1109,7 @@ async function enablePush() {
   render();
 }
 async function disablePush() {
+  if (APP) { APP.alertsOff(); pushState = "off"; store.del("push"); alertMsg = "Alerts are off on this phone."; return render(); }
   try {
     const reg = await navigator.serviceWorker.getRegistration("sw.js") || await navigator.serviceWorker.getRegistration();
     const sub = reg && await reg.pushManager.getSubscription();
@@ -936,41 +1124,50 @@ function localAlert(prev, s) {
 
 /* ---------- automatic steps ---------- */
 // any phone that is open moves the game on when a timer runs out; the host's phone goes first, others wait a moment
-function due(key, fn, now) {
+// wait: true = this phone acts at once, a number = that many milliseconds
+function due(key, fn, wait) {
   if (acted.has(key)) return;
   acted.add(key);
-  const v = state.v, wait = now || isHost() ? 150 : 2500 + rnd(4500);
+  const v = state.v, ms = typeof wait === "number" ? wait : wait || isHost() ? 150 : 2500 + rnd(4500);
   setTimeout(() => {
     if (state && state.v === v) { try { fn(); } catch (e) { console.warn(e); } }
     else acted.delete(key);
-  }, wait);
+  }, ms);
 }
+// a banishment that stands (the necklace can cancel one)
+const gone = l => l.kind === "banish" && !!l.who && !l.saved;
+const banished = id => !!(state && (state.log || []).some(l => gone(l) && l.who === id));
 function autoActions() {
-  if (!state || !state.gid || !joined) return;
+  if (!state || !state.gid || !(joined || admOn)) return;
   syncMute();
   const g = state.gid, s = state, now = Date.now();
   if (s.escK && myEsc) escrowRelease(s, now);
-  const banishedMe = (s.log || []).some(l => l.kind === "banish" && l.who === pid) || (s.phase === "banished" && s.out === pid);
-  if (myRole && myRole.gid === g && (banishedMe || s.phase === "over")) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
+  // my role leaves this phone only when the necklace can't save me any more, or when the game is over
+  const atTable = s.phase === "banished" && s.out === pid;
+  if (myRole && myRole.gid === g && (s.phase === "over" || (banished(pid) && (!atTable || seqInfo().done)))) sendOnce("reveal/" + g + "/" + pid, { role: myRole.role, salt: myRole.salt });
   if (s.phase === "over" && isTraitor()) sendOnce("gk/" + g, { gk: myRole.gk });
   if (!connected || !ready) return;
   const tag = g + ":" + s.day + ":" + s.phase + ":" + (s.round || 0) + ":";
   if (s.phase === "reveal") {
-    if (s.roster.every(r => bag.seen[g + "/" + r.id]) || now >= (s.phaseAt || 0) + mins(P().roles)) due(tag + "go", () => startDay(1));
+    if (s.roster.every(r => bag.seen[g + "/" + r.id]) || now >= rolesAt()) due(tag + "go", () => startDay(1));
   } else if (s.phase === "mission") {
     const m = s.mission;
     if (m.won != null && m.team.every(playedBy)) due(tag + "fin", finishMission);
-    else if (s.mEnds && now >= s.mEnds) due(tag + "skip", () => startTalk(s.day));
+    else if (s.mEnds && now >= s.mEnds) due(tag + "skip", () => (m.won != null ? finishMission(true) : startTalk(s.day)));
   } else if (s.phase === "mresult") {
-    if (now >= (s.phaseAt || 0) + mins(P().mres)) due(tag + "go", () => startTalk(s.day));
+    if (now >= mresAt()) due(tag + "go", () => startTalk(s.day));
   } else if (s.phase === "talk") {
     if (now >= s.endsAt) due(tag + "go", openVote);
   } else if (s.phase === "vote") {
     const n = votesIn().length;
     if ((n && n >= s.voters.length) || (s.voteEnds && now >= s.voteEnds)) due(tag + "close", closeVote);
+  } else if (s.phase === "ring") {
+    if (now >= s.ringEnds) due(tag + "count", countVotes);
   } else if (s.phase === "banished") {
-    const q = seqInfo();
+    const q = seqInfo(), nk = q.done ? null : usedNow("necklace");
+    if (nk) return due(tag + "neck", () => applyNecklace(nk), nk.h === pid);
     if (!q.done) return;
+    if (s.saved || s.none) { if (now >= nightAt(q)) due(tag + "next", () => startNight()); return; }
     if (!s.out) return due(tag + "revote", revote);
     if (roleOf(s.out)) { const oc = outcome(); if (now >= nightAt(q)) due(tag + "next", () => (oc ? endGame(oc) : startNight())); }
     else if (now >= q.endAt + mins(P().noreveal) * (s.escK ? 3 : 1)) due(tag + "next", () => startNight());
@@ -979,6 +1176,8 @@ function autoActions() {
     if (oc) return due(tag + "over", () => endGame(oc));
     if (isTraitor() && isAlive(pid)) nightAuto(now);
     else if (s.escK && now >= nEnd(s)) nightByBackup(s, tag, now);
+  } else if (s.phase === "escape") {
+    escapeAuto(s, tag, now);
   } else if (s.phase === "morning") {
     const q = seqInfo();
     if (!q.done) return;
@@ -987,12 +1186,15 @@ function autoActions() {
     else if (now >= nextDayAt(q)) due(tag + "day", () => startDay(s.day + 1));
   }
 }
-const nextDayAt = q => dayStartAt(q.endAt + mins(P().gap));
+const nextDayAt = q => dayStartAt(q.endAt + mins(P().gap) + extra());
+const rolesAt = () => (state.phaseAt || 0) + mins(P().roles) + extra();
+const mresAt = () => (state.phaseAt || 0) + mins(P().mres) + extra();
 // hand in backup pieces only when the game needs them
 function escrowRelease(s, now) {
   const need = new Set();
-  for (const l of s.log || []) if (l.kind === "banish" && l.who && !roleOf(l.who) && !(s.phase === "banished" && s.out === l.who)) need.add(l.who);
-  if (s.phase === "banished" && s.out && !roleOf(s.out)) { const q = seqInfo(); if (q.done && now >= q.endAt + mins(P().noreveal)) need.add(s.out); }
+  for (const l of s.log || []) if (gone(l) && !roleOf(l.who) && !(s.phase === "banished" && s.out === l.who)) need.add(l.who);
+  if (s.phase === "escape" && s.esc.step === "end" && now >= s.esc.ends + mins(P().noreveal)) need.add(s.esc.loser);
+  if (s.phase === "banished" && s.out && !s.saved && !roleOf(s.out)) { const q = seqInfo(); if (q.done && now >= q.endAt + mins(P().noreveal)) need.add(s.out); }
   if (s.phase === "over") for (const r of s.roster) if (!roleOf(r.id)) need.add(r.id);
   for (const id of need) releaseRole(id);
   if (s.phase === "night" && now >= nEnd(s)) releaseNight(s.day);
@@ -1000,6 +1202,7 @@ function escrowRelease(s, now) {
 // the deadline passed and no Traitor phone ended the night: any phone can, from the backup
 function nightByBackup(s, tag, now) {
   const g = G(), day = s.day;
+  if (s.hid === day) { hiddenChoice(g, day).then(v => { if (v !== undefined && state.phase === "night" && state.day === day && G() === g) due(tag + "bk", () => commitMarks(v)); }); return; }
   if (Object.keys(bag.offer).some(k => k === g + "/" + day)) { if (now >= nEnd(s) + mins(P().noreveal)) due(tag + "bk", () => endNight(null)); return; }
   nightChoice(g, day).then(v => { if (v !== undefined && state.phase === "night" && state.day === day && G() === g) due(tag + "bk", () => commitMurder(v)); });
 }
@@ -1007,12 +1210,12 @@ function nightByBackup(s, tag, now) {
 const roleSeenAt = {};
 function nightAt(q) {
   if (!(q.key in roleSeenAt)) roleSeenAt[q.key] = Math.max(Date.now(), q.endAt);
-  return roleSeenAt[q.key] + mins(P().pause);
+  return roleSeenAt[q.key] + mins(P().pause) + extra();
 }
 function setLostRole(id, role) {
   if (!isHost() || roleOf(id)) return;
-  if (!confirm("Set " + nameOf(id) + " as " + (role === "traitor" ? "a Traitor" : "Faithful") + "? Everyone will see it was set by the host.")) return;
-  setState({ hostRoles: Object.assign({}, state.hostRoles || {}, { [id]: role }) });
+  ask("Set " + nameOf(id) + " as " + (role === "traitor" ? "a Traitor" : "Faithful") + "? Everyone will see it was set by the host.", "Set the role")
+    .then(ok => { if (ok) setState({ hostRoles: Object.assign({}, state.hostRoles || {}, { [id]: role }) }); });
 }
 function endGame(oc) {
   setState({ phase: "over", winner: oc });
@@ -1023,22 +1226,22 @@ function endGame(oc) {
 function join() {
   if (!ready) { wantJoin = true; return; }
   wantJoin = false;
-  if (!players.has(pid) && players.size >= MAX && (!state || state.phase === "lobby")) { homeErr = "This room is full (" + MAX + " players)."; render(); return; }
+  if (!players.has(pid) && sorted().length >= MAX && (!state || state.phase === "lobby")) { homeErr = "This server is full (" + MAX + " players)."; render(); return; }
   homeErr = ""; joined = true;
   store.set("in:" + room, "1"); store.set("lastRoom", room);
   announce();
-  if (!state) setState({ phase: "lobby", host: pid, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
+  if (!state) setState({ phase: "lobby", host: pid, owned: !!ownerKey, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
   refresh();
 }
 function leave() {
+  if (admView) { if (admOn) send("p/" + pid, null); send("adm/" + pid, null); setTimeout(() => go("?net=1" + brokerQ()), 250); return; }
+  // in the middle of a game your seat stays yours
+  if (joined && state && state.phase !== "lobby" && inRoster(pid)) return go("?home=1" + brokerQ());
   if (joined) send("p/" + pid, null);
   joined = false; wantJoin = false; players.delete(pid); store.del("in:" + room); homeErr = "";
-  render();
+  setTimeout(() => go("?home=1" + brokerQ()), 250);
 }
 const maxTraitors = n => Math.max(1, Math.min(3, Math.floor(n / 3)));
-const LEADS = new Set(["838450950bc9a2062006693a", "4c640d1d85b08b8e2f9db5de", "5f5dab28f80639b87cdd15e7", "ff40e18ae111caaca459bec0", "1c24f63ff8f8f95a0bfaccec", "bbf2836161f1a437e8158db8", "fb841573050c5f191b98ae56"]);
-const leadOk = {};
-const seatOf = async name => (await sha("tn:" + String(name).normalize("NFC").trim().toLowerCase())).slice(0, 24);
 const MIN = 4;
 
 async function startGame() {
@@ -1051,11 +1254,11 @@ async function startGame() {
     const traitors = shuffle(list.map(p => p.id)).slice(0, T);
     const dealer = await subtle.generateKey(ECDH, true, ["deriveKey"]);
     const dealerPub = pubOnly(await subtle.exportKey("jwk", dealer.publicKey));
-    const gk = randB64(32), commits = {}, secrets = {};
+    const gk = randB64(32), ck = randB64(32), commits = {}, secrets = {}; // gk: the Traitors' chat, ck: the chat for everybody
     const nks = Array.from({ length: NIGHT_KEYS }, () => randB64(16));
     for (const p of list) {
       const role = traitors.includes(p.id) ? "traitor" : "faithful", salt = randB64(16);
-      const payload = JSON.stringify({ role, salt, gk: role === "traitor" ? gk : randB64(32), mates: role === "traitor" ? traitors : [],
+      const payload = JSON.stringify({ role, salt, ck, gk: role === "traitor" ? gk : randB64(32), mates: role === "traitor" ? traitors : [],
         nks: role === "traitor" ? nks : nks.map(() => randB64(16)) }).padEnd(1500, " ");
       send("role/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), payload));
       commits[p.id] = await sha(role + ":" + salt);
@@ -1067,7 +1270,8 @@ async function startGame() {
     for (const p of list) send("esc/" + gid + "/" + p.id, await seal(await aesFor(dealer.privateKey, p.pub), JSON.stringify(bundles[p.id])));
     // the dealer key and the role list are dropped here: no device keeps who the Traitors are
     setState({ phase: "reveal", gid, dealerPub, commits, traitorCount: T, roster: list.map(p => ({ id: p.id, name: p.name, av: p.av || null })),
-      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, escK, host: hostId(),
+      alive: list.map(p => p.id), day: 1, nights: 0, log: [], out: null, victim: null, winner: null, pot: 0, shield: null, usedM: [], mission: null, hostRoles: null, escK,
+      items: [], hidN: [], hid: null, esc: null, saved: false, none: false, cast: null,
       plan: paceOf(state) === "3d" ? makePlan(state.days || 3, list.length, T) : null,
       commits2: null, recruitUsed: false, recruitNight: null, tied: null });
     notify(list.map(p => p.id), "The game has begun", "The Traitors have been chosen. Open the app and read your role where nobody can see your screen.");
@@ -1157,18 +1361,117 @@ const MISSIONS = [
   ["Archery of the realm", "Each team member throws a crumpled napkin into a cup or bowl from 2 metres. At least half must land in."],
   ["The last word", "The team tells a story together, one sentence each in turn, for 3 rounds. Every sentence must start with the last word of the one before."],
 ];
+// missions for everybody at once; they are stored with numbers from 500 up
+const ALL_MISSIONS = [
+  ["The great circle", "Everybody stands in a circle and counts to 30, one number each, with eyes closed and in no fixed order. If two speak at once, start again. 3 minutes."],
+  ["One long chain", "Everybody holds hands in one line. Without letting go, pass a jacket, belt or scarf from the first person to the last in 2 minutes."],
+  ["The human knot", "Everybody stands in a circle, reaches in and takes two different hands. Untangle into one circle in 4 minutes without letting go."],
+  ["Birthday parade", "Without a word, everybody lines up by birthday, January to December, in 2 minutes. Then say them out loud: one mistake is allowed."],
+  ["The castle choir", "Everybody sings one song everyone knows, one word each in turn, for two full verses. Three mistakes and it is lost."],
+  ["Rain in the courtyard", "Everybody makes a rainstorm with only hands and feet: soft, loud, thunder, silence. Record 30 seconds. It must sound like rain to all of you."],
+  ["The unbroken wave", "Everybody sits in a circle and passes a hand squeeze around. It must go round the full circle 3 times in 30 seconds."],
+  ["The whisper line", "The first person whispers a sentence of 10 words. It goes down the line, one whisper each. At least 7 words must arrive right."],
+  ["Balloon in the hall", "Everybody keeps one balloon or paper ball in the air for 60 seconds. Every player must touch it at least once, nobody twice in a row."],
+  ["The long table", "Everybody names a food, in turn, for 3 rounds without a repeat. 4 seconds each. Only two slips allowed."],
+  ["Statues of the hall", "Everybody freezes at the same moment for 60 seconds. No smiling, no blinking contests. If more than two people move, it is lost."],
+  ["Everybody up", "Everybody sits on the floor in a circle, feet touching, holding hands. Stand up all together in one go. Three attempts."],
+  ["The royal alphabet", "Going round the circle, everybody says a name that starts with the next letter, A to Z. 90 seconds, two passes allowed."],
+  ["The torch line", "Everybody forms a line across the room. Pass 10 small things from one end to the other, one at a time, in 60 seconds."],
+  ["Silent sentence", "Everybody writes one word on a piece of paper without talking. Put them in a row: together they must make a sentence. Two tries."],
+  ["The same number", "On the count of three, everybody shows 1 to 5 fingers. Within 6 tries, more than half of you must show the same number."],
+  ["The great clap", "Everybody closes their eyes and claps once, all at the same time, without anyone counting. Five tries, one must be perfect."],
+  ["Portrait relay", "One sheet of paper: everybody adds one line in turn to draw the face of a player the host names. A majority must agree it looks like them."],
+  ["The castle map", "Everybody together draws a map of the place you are in, 10 seconds each. Every door must be on it."],
+  ["Heads or crowns", "Everybody picks heads or tails by putting hands on head or hips, then a coin is flipped. The wrong ones sit down. Somebody must survive 4 flips."],
+  ["The step count", "Everybody guesses together how many steps it takes to cross the room, then one player walks it. Be within 2 steps. Two tries."],
+  ["The slow race", "Everybody walks 3 metres as slowly as they can without stopping. If at least half of you take longer than 30 seconds, you win."],
+  ["The memory of names", "Going round, everybody says all the names before them and then their own favourite animal with it. It must reach the last player."],
+  ["Seven boom", "Count around the circle. On every number with a 7 in it, or that divides by 7, say 'boom' instead. Reach 40. Three lives for the whole group."],
+  ["The bridge", "Everybody together builds a bridge between two chairs from things in the room. It must hold a full glass for 10 seconds. 4 minutes."],
+  ["The breath of the castle", "Everybody starts humming at the same time. As a group, somebody must still be humming on that one breath after 25 seconds."],
+  ["Guess who changed", "One player leaves. Two of the others swap something they wear. The player comes back and finds it in 60 seconds. Do it twice, get both right."],
+  ["The quiet minute", "Everybody closes their eyes and raises a hand when they think a minute has passed. At least half must be within 10 seconds."],
+  ["Rhythm of the guards", "Everybody keeps one beat: two stamps, one clap. Going round, each player adds their name on the clap. Two full rounds without losing the beat."],
+  ["The tallest tower", "Everybody adds exactly one thing to one tower. It must stand for 10 seconds after the last player."],
+  ["The secret handshake", "Invent a handshake with 5 moves. Everybody does it with the person next to them at the same time, all correct. 4 minutes to practise."],
+  ["The last crumb", "Everybody hides one small thing in the room in 30 seconds. Then all of you must find everything again in 3 minutes."],
+];
+const missionOf = i => (i >= 500 ? ALL_MISSIONS[i - 500] : MISSIONS[i]) || ["A mission", ""];
+/* ---------- items ---------- */
+// Every won mission leaves one item with one of the players who played it. state.items keeps them all:
+// { id, k: kind, h: holder, day, vis: "all" | "some" | "holder", to: [who else knows], used: day or null }
+const ITEM = {
+  shield: { i: "🛡️", n: "the Shield", a: "a Shield", d: "It protects you tonight only. If the Traitors come for you in the night, nobody dies." },
+  dagger: { i: "🗡️", n: "the Dagger", a: "a Dagger", d: "At a round table your vote counts as 2 votes, once, against one person. Use it at the next table or keep it for a later one." },
+  ring: { i: "💍", n: "the Ring", a: "a Ring", d: "Takes away 2 votes against you, once. You use it in the 30 seconds after everyone has voted, before the votes are read out. Use it when you want." },
+  necklace: { i: "📿", n: "the Necklace", a: "a Necklace", d: "Brings back somebody the table just banished, even yourself, once. Their role stays secret. You use it in the minute before the role is shown. Use it when you want." }
+};
+const items = () => (state && Array.isArray(state.items) ? state.items : []);
+// a shield is only good for the night of the day it was won
+const live = it => !it.used && (it.k !== "shield" || state.shield === it.h) && (isAlive(it.h) || (state.phase === "banished" && state.out === it.h && !state.saved));
+const myItem = k => (joined ? items().find(it => it.h === pid && live(it) && (!k || it.k === k)) : null);
+const shownTo = it => (bag.show[G() + "/" + it.id] || {}).to || null;
+const knows = it => it.vis === "all" || it.h === pid || (it.to || []).includes(pid) || shownTo(it) === pid;
+const spend = (list, id) => list.map(it => (it.id === id ? Object.assign({}, it, { used: state.day }) : it));
+// ring or necklace put to use at this very table
+function usedNow(k) {
+  if (k === "necklace" && (!state.out || state.saved)) return null;
+  return items().find(it => { const u = bag.use[G() + "/" + it.id]; return it.k === k && live(it) && u && u.day === state.day && u.round === state.round; }) || null;
+}
+function useItem(it) {
+  if (!it || !live(it) || usedNow(it.k)) return;
+  bag.use[G() + "/" + it.id] = { day: state.day, round: state.round };
+  sendOnce("use/" + G() + "/" + it.id, { day: state.day, round: state.round });
+  refresh();
+}
+function drawPrize(m) {
+  const team = m.team.filter(isAlive);
+  if (!team.length) return null;
+  const inPlay = k => items().some(it => it.k === k && live(it));
+  // the necklace is only ever hidden in a mission for everybody
+  const pool = (m.all ? [["necklace", 34], ["shield", 30], ["dagger", 20], ["ring", 16]] : [["shield", 48], ["dagger", 28], ["ring", 24]]).filter(([k]) => k === "shield" || !inPlay(k));
+  let x = rnd(pool.reduce((a, p) => a + p[1], 0)), k = "shield";
+  for (const [kind, w] of pool) { if (x < w) { k = kind; break; } x -= w; }
+  const h = team[rnd(team.length)], others = shuffle(state.alive.filter(id => id !== h));
+  const vis = k === "necklace" ? "holder" : k === "ring" ? ["all", "some"][rnd(2)] : ["all", "some", "holder"][rnd(3)];
+  let to = [];
+  if (vis === "some") {
+    if (k === "ring") { to = m.all ? others.slice(0, 3) : team.filter(id => id !== h); while (to.length < 2 && to.length < others.length) to.push(others.find(id => !to.includes(id))); }
+    else to = others.slice(0, 1 + rnd(2));
+  }
+  return { id: rid(8), k, h, day: state.day, vis, to, used: null };
+}
+// a secret find can be shown to one player: a shield or dagger within 2 minutes of seeing it, the necklace any time
+const SHOW_MS = 120000;
+const lookKey = it => "look:" + room + ":" + G() + ":" + it.id;
+const showUntil = it => (it.k === "necklace" ? Infinity : (Number(store.get(lookKey(it))) || Date.now()) + SHOW_MS * SCALE);
+const canShow = it => it.h === pid && it.vis === "holder" && live(it) && !shownTo(it) && Date.now() < showUntil(it) && !store.get(lookKey(it) + ":no");
+function showItem(it, id) {
+  if (!canShow(it) || !isAlive(id)) return;
+  bag.show[G() + "/" + it.id] = { to: id };
+  sendOnce("show/" + G() + "/" + it.id, { to: id });
+  notify([id], "Traitors Night", "Somebody has shown you something. Open the app and look in secret.");
+  refresh();
+}
+
 const teamSize = n => Math.max(2, Math.min(4, Math.round(n / 3)));
 // host only: move to the next phase on demand (never automatic)
 function skipInfo() {
   const s = state; if (!s) return null;
   const q = (s.phase === "banished" || s.phase === "morning") ? seqInfo() : null;
-  if (q && !q.done) return { txt: "Skip to the result", ask: null, go: () => jumpTo(q, q.last) };
+  if (q && !q.done) {
+    // the minute before a role is shown belongs to the necklace: skipping the suspense stops there first
+    if (q.neck > q.i) return { txt: "Skip to the result", ask: null, go: () => jumpTo(q, q.neck) };
+    return { txt: q.neck === q.i ? "Show the role now" : "Skip to the result", ask: q.neck === q.i ? "Show the role now? Somebody may still want to use the necklace." : null, go: () => jumpTo(q, q.last) };
+  }
   switch (s.phase) {
     case "reveal": return { txt: "Start day 1", ask: "Start day 1 now?", go: () => startDay(1) };
-    case "mission": return { txt: "Skip the mission", ask: "Skip today's mission? No shield will be won.", go: () => startTalk(s.day) };
+    case "mission": return { txt: "Skip the mission", ask: "Skip today's mission? Nobody will find an item.", go: () => startTalk(s.day) };
     case "mresult": return { txt: "Open the round table", ask: "Open the round table now?", go: () => startTalk(s.day) };
     case "talk": return { txt: "Skip the round table", ask: "Skip today's round table? Nobody is banished today and night falls now.", go: () => startNight() };
     case "vote": return { txt: "Skip the vote", ask: "Cancel this vote? Nobody is banished today and night falls now.", go: () => startNight() };
+    case "ring": return { txt: "Reveal the votes", ask: "Reveal the votes now? Somebody may still want to use the ring.", go: countVotes };
+    case "escape": return { txt: "End this part", ask: "End this part of the night now? Nobody dies tonight and morning comes.", go: () => finishEscape(null) };
     case "banished": return outcome() ? null : { txt: "Night falls", ask: "Start the night now?", go: () => startNight() };
     case "night": return { txt: "Skip the night", ask: "Skip tonight? Nobody is murdered and morning comes now.", go: () => endNight(null) };
     case "morning": return outcome() ? null : { txt: "Start day " + (s.day + 1), ask: "Start day " + (s.day + 1) + " now?", go: () => startDay(s.day + 1) };
@@ -1178,37 +1481,52 @@ function skipInfo() {
 // host only: give the current phase more time
 const DL_FIELD = { mission: "mEnds", talk: "endsAt", vote: "voteEnds", night: "nightEnds" };
 function moreTimeOpts() {
-  if (!state || !DL_FIELD[state.phase] || !state[DL_FIELD[state.phase]]) return null;
-  return paceOf(state) === "eve" ? [2, 5] : [15, 60];
+  const s = state; if (!s) return null;
+  const q = s.phase === "banished" || s.phase === "morning" ? seqInfo() : null;
+  const ok = s.phase === "escape" ? s.esc.step === "gather" : DL_FIELD[s.phase] ? !!s[DL_FIELD[s.phase]]
+    : ["reveal", "mresult"].includes(s.phase) || (q && q.done && outcome() === "");
+  return !ok ? null : paceOf(s) === "eve" ? [2, 5] : [15, 60];
 }
 function addTime(m) {
   const s = state, f = DL_FIELD[s.phase];
-  if (!isHost() || !f || !s[f]) return;
-  const cur = f === "nightEnds" ? nEnd(s) : s[f], next = Math.max(cur, Date.now()) + mins(m);
-  const patch = { [f]: next };
-  if (f === "nightEnds") patch.nightFree = true;
+  if (!isHost() || !moreTimeOpts()) return;
+  let patch, next;
+  if (s.phase === "escape") { next = Math.max(s.esc.ends, Date.now()) + mins(m); patch = { esc: Object.assign({}, s.esc, { ends: next }) }; }
+  else if (f) {
+    next = Math.max(f === "nightEnds" ? nEnd(s) : s[f], Date.now()) + mins(m);
+    patch = { [f]: next };
+    if (f === "nightEnds") patch.nightFree = true;
+  } else {
+    patch = { extra: extra() + mins(m) };
+    const q = seqInfo(), was = s.phase === "reveal" ? rolesAt() : s.phase === "mresult" ? mresAt() : s.phase === "banished" ? nightAt(q) : nextDayAt(q);
+    next = was + mins(m);
+  }
   setState(patch);
   notify(everyone(), "More time", "The host added " + (m >= 60 ? m / 60 + " hour" + (m > 60 ? "s" : "") : m + " minutes") + ". New deadline: " + clockAt(next) + ".");
 }
 function skipPhase() {
   const k = skipInfo(); if (!k || !isHost()) return;
-  if (k.ask && !confirm(k.ask)) return;
-  k.go();
+  if (!k.ask) return k.go();
+  const v = state.phase + state.day + (state.round || 0);
+  ask(k.ask, k.txt).then(ok => { if (ok && state && state.phase + state.day + (state.round || 0) === v) k.go(); });
 }
 function startDay(day) { if (state.missions === false) startTalk(day); else startMission(day); }
 function startMission(day) {
   const used = state.usedM || [];
   // this phone remembers the missions of earlier games, so a new game starts with fresh ones
   let past = []; try { past = JSON.parse(store.get("pastMissions") || "[]"); } catch {}
-  const all = MISSIONS.map((m, i) => i).filter(i => !used.includes(i));
-  let pool = all.filter(i => !past.includes(MISSIONS[i][0]));
-  if (!pool.length) { pool = all.length ? all : MISSIONS.map((m, i) => i); past = []; }
+  // sometimes a small team plays, sometimes everybody; never the same kind three times in a row
+  const kinds = used.slice(-2).map(i => i >= 500), same = kinds.length === 2 && kinds[0] === kinds[1];
+  const all = same ? !kinds[0] : rnd(100) < 42;
+  const ids = all ? ALL_MISSIONS.map((m, i) => 500 + i) : MISSIONS.map((m, i) => i), fresh = ids.filter(i => !used.includes(i));
+  let pool = fresh.filter(i => !past.includes(missionOf(i)[0]));
+  if (!pool.length) { pool = fresh.length ? fresh : ids; past = past.filter(t => !ids.some(i => missionOf(i)[0] === t)); }
   const i = pool[rnd(pool.length)];
-  const team = shuffle(state.alive).slice(0, Math.min(teamSize(state.alive.length), state.alive.length));
+  const team = all ? state.alive.slice() : shuffle(state.alive).slice(0, Math.min(teamSize(state.alive.length), state.alive.length));
   const mEnds = after(P().mission);
-  setState({ phase: "mission", day, mission: { i, team, worth: 1000, won: null }, usedM: used.concat([i]), shield: null, out: null, victim: null, mEnds });
-  store.set("pastMissions", JSON.stringify(past.concat([MISSIONS[i][0]]).slice(-Math.max(1, MISSIONS.length - 10))));
-  notify(state.roster.map(r => r.id), "Day " + day + ": mission", (MISSIONS[i] || ["A mission"])[0] + ". Team: " + team.map(nameOf).join(", ") + ". Play it before " + clockAt(mEnds) + ".");
+  setState({ phase: "mission", day, mission: { i, all, team, worth: 1000, won: null }, usedM: used.concat([i]), shield: null, out: null, victim: null, saved: false, mEnds });
+  store.set("pastMissions", JSON.stringify(past.concat([missionOf(i)[0]]).slice(-100)));
+  notify(state.roster.map(r => r.id), "Day " + day + ": mission", missionOf(i)[0] + ". " + (all ? "Everybody plays" : "Team: " + team.map(nameOf).join(", ")) + ". Play it before " + clockAt(mEnds) + ".");
 }
 // a card goes under a random name, so nobody can tell whose card is a sabotage; a separate marker says who has played
 const cardPre = () => G() + "/" + state.day + "/";
@@ -1227,20 +1545,17 @@ function cardsIn() {
   for (const key in bag.card) if (key.startsWith(pre)) { n++; if (bag.card[key].s === true) k++; }
   return { n, k };
 }
-function finishMission() {
+function finishMission(late) {
   if (state.phase !== "mission") return;
   const m = state.mission, key = "mdone:" + G() + ":" + state.day;
-  if (m.won == null || acted.has(key) || !m.team.every(playedBy)) return;
+  if (m.won == null || acted.has(key) || (!late && !m.team.every(playedBy))) return;
   acted.add(key);
   const k = Math.max(0, Math.min(m.team.length, cardsIn().k));
-  const ok = m.won && k === 0, gain = ok ? m.worth : 0;
-  const liveTeam = m.team.filter(isAlive);
-  const shield = ok && liveTeam.length ? liveTeam[rnd(liveTeam.length)] : null;
-  setState({ phase: "mresult", pot: (state.pot || 0) + gain, shield, mission: Object.assign({}, m, { k, gain, shieldWon: !!shield }),
-    log: state.log.concat([{ day: state.day, kind: "mission", i: m.i, team: m.team, won: m.won, k, gain, shield }]) });
+  const ok = m.won && k === 0, gain = ok ? m.worth : 0, prize = ok ? drawPrize(m) : null;
+  setState({ phase: "mresult", pot: (state.pot || 0) + gain, shield: prize && prize.k === "shield" ? prize.h : null, items: prize ? items().concat([prize]) : items(),
+    mission: Object.assign({}, m, { k, gain, prize: prize ? prize.id : null }),
+    log: state.log.concat([{ day: state.day, kind: "mission", i: m.i, all: !!m.all, team: m.team, won: m.won, k, gain, prize: prize ? prize.id : null }]) });
 }
-// only Faithful players on the mission team ever see who holds the shield
-const seesShield = () => !!(state && state.shield && state.mission && state.mission.team.includes(pid) && myRole && myRole.gid === G() && myRole.role !== "traitor");
 const potText = n => (n || 0).toLocaleString("en-US") + " gold";
 
 /* ---------- day ---------- */
@@ -1264,14 +1579,24 @@ function votesIn() {
   const pre = voteKey(), out = [];
   for (const v of state.voters || []) {
     const b = bag.vote[pre + v];
-    if (b && b.t && b.t !== v && (state.cands || []).includes(b.t)) out.push([v, b.t]);
+    if (b && b.t && b.t !== v && (state.cands || []).includes(b.t)) out.push([v, b.t, b.d || null]);
   }
   return out;
 }
+// the dagger can be switched on and off until the vote closes
+let dagOn = "";
+const dagger = () => { const it = myItem("dagger"); return it && dagOn === voteKey() ? it.id : null; };
 function castVote(target) {
   if (state.phase !== "vote" || !(state.voters || []).includes(pid) || target === pid) return;
-  send("vote/" + voteKey() + pid, { t: target });
+  send("vote/" + voteKey() + pid, dagger() ? { t: target, d: dagger() } : { t: target });
 }
+function toggleDagger() {
+  dagOn = dagOn === voteKey() ? "" : voteKey();
+  const v = bag.vote[voteKey() + pid];
+  if (v && v.t) castVote(v.t);
+  render();
+}
+// the vote closes: 30 seconds for the ring, then the votes are counted and read out
 function closeVote() {
   if (state.phase !== "vote") return;
   const key = "close:" + G() + ":" + state.day + ":" + state.round;
@@ -1282,29 +1607,52 @@ function closeVote() {
     // nobody voted before the deadline: nobody leaves today
     return startNight({ log: state.log.concat([{ day: state.day, kind: "banish", who: null, rounds: [] }]) });
   }
-  const tally = {}; for (const c of state.cands) tally[c] = 0;
-  const vmap = {}; for (const [v, t] of votes) { tally[t]++; vmap[v] = t; }
+  setState({ phase: "ring", cast: votes, ringEnds: Date.now() + RING_MS * SCALE, saved: false, none: false });
+  notify(everyone(), "All votes are in", "In 30 seconds the votes are read out one by one. Open the app.");
+}
+function countVotes() {
+  if (state.phase !== "ring") return;
+  const key = "count:" + G() + ":" + state.day + ":" + state.round;
+  if (acted.has(key)) return;
+  acted.add(key);
+  const votes = state.cast || [], tally = {}, vmap = {}, dag = {};
+  let its = items();
+  for (const c of state.cands) tally[c] = 0;
+  for (const [v, t, d] of votes) {
+    const dg = d && its.find(it => it.id === d && it.k === "dagger" && it.h === v && !it.used);
+    if (dg) { dag[v] = 1; its = spend(its, dg.id); }
+    tally[t] += dg ? 2 : 1; vmap[v] = t;
+  }
+  const rg = usedNow("ring");
+  let ring = null;
+  if (rg) { const n = Math.min(2, tally[rg.h] || 0); if (n) tally[rg.h] -= n; ring = { who: rg.h, n }; its = spend(its, rg.id); }
   const max = Math.max(...Object.values(tally));
   const tied = state.cands.filter(c => tally[c] === max);
-  const rounds = (state.rounds || []).concat([{ round: state.round, votes: vmap, tally }]);
-  if (tied.length === 1 || state.round >= 3) {
+  const rounds = (state.rounds || []).concat([{ round: state.round, votes: vmap, tally, dag, ring }]);
+  const base = { phase: "banished", rounds, items: its, saved: false, none: false, fate: false, tied: null, out: null, cast: null };
+  if (max <= 0 && votes.length) {
+    // the ring took away the only votes there were
+    setState(Object.assign(base, { none: true, log: state.log.concat([{ day: state.day, kind: "banish", who: null, rounds }]) }));
+  } else if (tied.length === 1 || state.round >= 3) {
     const out = tied.length === 1 ? tied[0] : tied[rnd(tied.length)];
-    setState({ phase: "banished", out, tied: null, fate: tied.length > 1, rounds,
-      alive: state.alive.filter(x => x !== out),
-      log: state.log.concat([{ day: state.day, kind: "banish", who: out, rounds, fate: tied.length > 1 }]) });
+    setState(Object.assign(base, { out, fate: tied.length > 1, alive: state.alive.filter(x => x !== out),
+      log: state.log.concat([{ day: state.day, kind: "banish", who: out, rounds, fate: tied.length > 1 }]) }));
     const q = seqInfo();
-    notify(everyone().filter(x => x !== out), "All votes are in", "The votes are being revealed one by one. Open the app.");
-    notify([out], "All votes are in", "The votes are being revealed one by one. Open the app and keep it open: your role is revealed from your phone.");
-    if (q) notify([out], "You have been banished", "Open the app now so your role can be revealed to everyone.", q.endAt);
-  } else {
-    setState({ phase: "banished", out: null, tied, rounds, fate: false });
-    notify(everyone(), "All votes are in", "The votes are being revealed one by one. Open the app.");
-  }
+    if (q) notify([out], "The round table is over", "Open the app now to see what the table decided about you.", q.endAt);
+  } else setState(Object.assign(base, { tied }));
+}
+// somebody used the necklace: the banished player comes back and keeps their role to themselves
+function applyNecklace(it) {
+  const q = seqInfo();
+  if (state.phase !== "banished" || !state.out || state.saved || q.done) return;
+  const back = state.out, log = state.log.slice(), i = log.map(l => l.kind === "banish" && l.who === back).lastIndexOf(true);
+  if (i >= 0) log[i] = Object.assign({}, log[i], { saved: true });
+  setState({ saved: true, log, items: spend(items(), it.id), alive: state.roster.map(r => r.id).filter(id => id === back || isAlive(id)), jump: { key: q.key, i: q.last, at: Date.now() } });
 }
 function outcome() {
   let tOut = 0;
   for (const l of state.log) {
-    if (l.kind !== "banish" || !l.who) continue;
+    if (!gone(l)) continue;
     const r = roleOf(l.who);
     if (!r) return null;
     if (r === "traitor") tOut++;
@@ -1403,20 +1751,205 @@ async function rebuildRoles(g) {
     if (role) verified[g + "/" + id] = role;
   }
 }
-// tonight's choice, read by any phone once enough pieces of the night key are in
-const nightDec = {};
+// tonight's key, rebuilt by any phone once enough pieces are in, opens the Traitors' last choice
+const nightDec = {}, nightKeys = {};
+async function nightKeyOf(g, day) {
+  const key = g + "/" + day;
+  if (nightKeys[key]) return nightKeys[key];
+  const ps = piecesFor({ t: "ns", p: key + "/" }, "y");
+  if (ps.length < state.escK) return null;
+  return (nightKeys[key] = await importGk(b64(shamirJoin(ps.slice(0, state.escK)))));
+}
 async function nightChoice(g, day) {
   const key = g + "/" + day;
   if (key in nightDec) return nightDec[key];
-  const ps = piecesFor({ t: "ns", p: key + "/" }, "y");
-  if (ps.length < state.escK) return undefined;
-  const nk = await importGk(b64(shamirJoin(ps.slice(0, state.escK))));
+  const nk = await nightKeyOf(g, day);
+  if (!nk) return undefined;
   const cnt = {};
   for (const k in bag.npick) if (k.startsWith(key + "/")) { try { const t = JSON.parse(await unseal(nk, bag.npick[k])).target; if (isAlive(t)) cnt[t] = (cnt[t] || 0) + 1; } catch {} }
   const ids = Object.keys(cnt);
   if (!ids.length) return (nightDec[key] = null);
   const max = Math.max(...Object.values(cnt));
   return (nightDec[key] = ids.filter(i => cnt[i] === max).sort((x, y) => fnv(g + ":" + day + x) - fnv(g + ":" + day + y))[0]);
+}
+
+/* ---------- hidden game ---------- */
+// Some nights the Traitors don't murder: they mark 4 players, who then play for their lives in the Escape Room.
+// Never in the first 2 nights, never when the end is at most 2 nights away, at most twice, with 2 nights between.
+const HID_MAX = 2, HID_FROM = 3, HID_GAP = 3;
+// nights still to come after tonight. If no Traitor is caught, the game ends once they are half of the players.
+function nightsAfter(a, t, loose) {
+  let x = a - 1, n = 0;
+  while (x > 2 * t) { x--; if (x <= 2 * t) break; n++; x--; }
+  return loose ? (n ? Math.ceil((a - 3) / 2) : 0) : n;
+}
+const waysToPlace = (from, last, r) => { if (!r) return 1; let n = 0; for (let d = from; d <= last; d++) n += waysToPlace(d + HID_GAP, last, r - 1); return n; };
+// day: tonight, a: players alive, t: Traitors left, past: nights already used
+function hidPick(day, a, t, past, mode) {
+  if (mode === "off" || day < HID_FROM || a < 6 || past.length >= HID_MAX || (past.length && day - past[past.length - 1] < HID_GAP)) return false;
+  const last = day + nightsAfter(a, Math.max(1, t), mode === "often") - 2;
+  let r = HID_MAX - past.length;
+  while (r && !waysToPlace(day, last, r)) r--;
+  // every allowed set of nights is equally likely
+  return r > 0 && rnd(waysToPlace(day, last, r)) < waysToPlace(day + HID_GAP, last, r - 1);
+}
+function hiddenTonight(day) {
+  let t = state.traitorCount || 0;
+  for (const l of state.log) if (gone(l) && roleOf(l.who) === "traitor") t--;
+  return hidPick(day, state.alive.length, t, state.hidN || [], state.hidMode || "rules");
+}
+// how often it really comes up with this many players: plays 600 pretend games
+const hidOdds = {};
+function hidText(n, t, mode) {
+  if (mode === "off") return "There is no hidden game on this server.";
+  const k = n + ":" + t + ":" + mode;
+  if (!hidOdds[k]) {
+    const c = [0, 0, 0];
+    for (let g = 0; g < 600; g++) {
+      let a = n, tr = t, d = 1; const past = [];
+      for (;;) {
+        if (rnd(a) < tr) tr--;
+        a--; if (!tr || a <= 2 * tr) break;
+        if (hidPick(d, a, tr, past, mode)) past.push(d);
+        a--; if (a <= 2 * tr) break;
+        d++;
+      }
+      c[past.length]++;
+    }
+    hidOdds[k] = c.map(x => Math.round(x / 6));
+  }
+  const [no, one, two] = hidOdds[k];
+  return (mode === "rules" ? "Never in the first 2 nights or near the end, at most twice, with 2 nights between." : "For smaller groups: never in the first 2 nights, at most twice, with 2 nights between, but it can come close to the end.")
+    + (one + two < 3 ? " With " + n + " players it almost never fits: the game ends too early." : " With " + n + " players it comes once in about " + one + "% of games and twice in about " + two + "%.")
+    + (mode === "rules" && no > 60 ? " Choose More often, or play with 14 or more." : "");
+}
+const hidNight = () => !!(state && state.phase === "night" && state.hid === state.day);
+let myMarks = { k: "", marks: [] }; // what I marked on this phone, ahead of the relay's echo
+function marksOf(id) {
+  if (id === pid && myMarks.k === nightKey()) return myMarks.marks;
+  const pre = G() + "/" + state.day + "/";
+  for (const k in pickDec) if (k.startsWith(pre) && pickDec[k].pid === id) return pickDec[k].marks || [];
+  return [];
+}
+// a Traitor picked by another Traitor is marked at once; Faithful go by most votes, and a tie goes to whoever was picked first
+function markRank() {
+  const cnt = {}, first = {};
+  for (const m of aliveMates()) for (const x of marksOf(m)) {
+    if (!x || !isAlive(x.t) || x.t === m) continue;
+    cnt[x.t] = (cnt[x.t] || 0) + 1; first[x.t] = Math.min(first[x.t] || Infinity, Number(x.ts) || 0);
+  }
+  const ids = Object.keys(cnt), byTime = (x, y) => first[x] - first[y] || (x < y ? -1 : 1);
+  return ids.filter(x => myRole.mates.includes(x)).sort(byTime).concat(ids.filter(x => !myRole.mates.includes(x)).sort((x, y) => cnt[y] - cnt[x] || byTime(x, y))).slice(0, 4);
+}
+async function toggleMark(id) {
+  if (!isTraitor() || !isAlive(pid) || !hidNight() || !gkKey || !pickH || id === pid) return;
+  let marks = marksOf(pid).slice();
+  if (marks.some(x => x.t === id)) marks = marks.filter(x => x.t !== id);
+  else if (marks.length < 4) marks.push({ t: id, ts: Date.now() });
+  else return;
+  const k = G() + "/" + state.day + "/" + pickH;
+  myMarks = { k: nightKey(), marks };
+  render();
+  send("pick/" + k, await seal(gkKey, JSON.stringify({ pid, marks, ts: Date.now() })));
+  refresh();
+}
+// the four names as they stand now, locked with tonight's key: if every Traitor closes the app, the other phones can open
+// it after the deadline. It lists only names, never who is a Traitor.
+let marksSaved = "";
+async function storeMarks(g) {
+  const nk = myRole.nks && myRole.nks[state.day - 1], four = markRank(), sig = g + state.day + four.join();
+  if (!nk || !state.escK || marksSaved === sig) return;
+  marksSaved = sig;
+  send("nres/" + g + "/" + state.day, await seal(await importGk(nk), JSON.stringify({ four, n: rid(6) }).padEnd(160, " ")));
+}
+async function hiddenChoice(g, day) {
+  const key = g + "/" + day, nk = await nightKeyOf(g, day);
+  if (!nk) return undefined;
+  if (!bag.nres[key]) return [];
+  try { return JSON.parse(await unseal(nk, bag.nres[key])).four.map(String); } catch { return []; }
+}
+function commitMarks(four) {
+  if (state.phase !== "night") return;
+  let p = [...new Set(four)].filter(isAlive);
+  // nobody was marked: nothing happens tonight. Fewer than four: chance fills the empty chairs.
+  if (!p.length || state.alive.length < 4) return endNight(null);
+  const key = "murder:" + nightKey();
+  if (acted.has(key)) return;
+  acted.add(key);
+  p = shuffle(p.concat(shuffle(state.alive.filter(x => !p.includes(x)))).slice(0, 4));
+  let ends = after(P().gather);
+  const at = dayStartAt(ends);
+  if (at !== ends) ends = at + mins(30);
+  setState({ phase: "escape", hidN: (state.hidN || []).concat([state.day]), esc: { seats: p, inn: p, safe: [], step: "gather", round: 0, ends } });
+  notify(p, "You have been called", "Your life is at stake. Open the app now and be ready before " + clockAt(ends) + ".");
+  notify(everyone().filter(x => !p.includes(x)), "The night is not over yet", "Breakfast is served a little later. You will get an alert.");
+}
+/* the Escape Room: 4 players, 2 cards each, one Card of Life. Everybody takes one card from somebody. Whoever holds Life is safe
+   and leaves. The same with 3. The last two turn over 10 cards in turns until one of them finds Life. */
+const LIFE = 0; // the deck is shuffled when it is dealt, so card 0 can be anywhere
+const escMe = () => !!(state && state.phase === "escape" && state.esc.seats.includes(pid));
+const hereAll = e => e.seats.every(id => bag.here[G() + "/" + state.day + "/" + id]);
+const escSet = patch => setState({ esc: Object.assign({}, state.esc, patch) });
+const lifeAt = e => e.inn.find(id => (e.hands[id] || []).includes(LIFE));
+function escDeal() {
+  const e = state.esc, n = e.inn.length, deck = shuffle(Array.from({ length: 2 * n }, (x, i) => i)), hands = {}, from = rnd(n);
+  e.inn.forEach((id, i) => { hands[id] = [deck[2 * i], deck[2 * i + 1]]; });
+  escSet({ step: "turn", round: e.round + 1, hands, order: e.inn.slice(from).concat(e.inn.slice(0, from)), turn: 0, moves: [], ends: after(P().turn) });
+}
+function escTake(by, from, i) {
+  const e = state.esc;
+  if (e.step !== "turn" || e.order[e.turn] !== by || by === from || !e.inn.includes(from) || (e.hands[from] || [])[i] == null) return;
+  const hands = Object.assign({}, e.hands), c = hands[from][i];
+  hands[from] = hands[from].filter((x, j) => j !== i); hands[by] = hands[by].concat([c]);
+  const last = e.turn + 1 >= e.order.length;
+  escSet({ hands, moves: e.moves.concat([{ by, from, c }]), turn: e.turn + 1, step: last ? "show" : "turn", ends: after(last ? P().show : P().turn) });
+}
+function escNext() {
+  const e = state.esc, safe = lifeAt(e), inn = e.inn.filter(id => id !== safe);
+  state.esc = Object.assign({}, e, { inn, safe: e.safe.concat([safe]) });
+  if (inn.length > 2) escDeal(); else escSet({ step: "order", hands: {}, moves: [], ends: after(1) });
+}
+// who gives away the first turn plays second; without that, chance decides
+function escOrder(second) {
+  const e = state.esc;
+  if (e.step !== "order") return;
+  const b = second || e.inn[rnd(2)], a = e.inn.find(id => id !== b);
+  escSet({ step: "draw", round: 3, order: [a, b], turn: 0, life: rnd(10), drawn: [], gave: second || null, ends: after(P().draw) });
+}
+function escDraw(by, i) {
+  const e = state.esc;
+  if (e.step !== "draw" || e.order[e.turn % 2] !== by || !(i >= 0 && i < 10) || e.drawn.some(d => d.i === i)) return;
+  const drawn = e.drawn.concat([{ i, by }]);
+  if (i === e.life) escSet({ drawn, step: "end", winner: by, loser: e.order.find(id => id !== by), safe: e.safe.concat([by]), ends: after(P().show) });
+  else escSet({ drawn, turn: e.turn + 1, ends: after(P().draw) });
+}
+function escapeAuto(s, tag, now) {
+  const e = s.esc, at = e.seats.indexOf(pid), w = isHost() ? 150 : at >= 0 ? 600 + at * 1200 : 6000 + rnd(3000);
+  const k = tag + e.step + e.round + ":" + (e.turn || 0) + ":", late = now >= e.ends;
+  if (e.step === "gather") { if (hereAll(e) || late) due(k + "deal", escDeal, w); }
+  else if (e.step === "turn") { if (late) due(k + "auto", () => { const by = e.order[e.turn], can = e.inn.filter(id => id !== by && e.hands[id].length), f = can[rnd(can.length)]; escTake(by, f, rnd(e.hands[f].length)); }, w); }
+  else if (e.step === "show") { if (late) due(k + "next", escNext, w); }
+  else if (e.step === "order") {
+    const both = e.inn.every(id => (bag.ord[G() + "/" + s.day + "/" + id] || {}).c === "rand");
+    if (late || both) due(k + "order", () => escOrder(null), w);
+  }
+  else if (e.step === "draw") { if (late) due(k + "draw", () => { const free = [...Array(10).keys()].filter(i => !e.drawn.some(d => d.i === i)); escDraw(e.order[e.turn % 2], free[rnd(free.length)]); }, w); }
+  else if (e.step === "end" && late) {
+    // a shield or a Traitor's luck: the loser lives and nobody hears why. Their own phone knows best, then the Traitors' phones, then the backup.
+    const L = e.loser;
+    if (s.shield === L) due(k + "fate", () => finishEscape(null), w);
+    else if (L === pid && myRole) due(k + "fate", () => finishEscape(isTraitor() ? null : pid), true);
+    else if (isTraitor()) due(k + "fate", () => finishEscape(myRole.mates.includes(L) ? null : L), 5000 + rnd(3000));
+    else if (roleOf(L)) due(k + "fate", () => finishEscape(roleOf(L) === "traitor" ? null : L), w);
+    else if (!s.escK && now >= e.ends + mins(P().noreveal) * 2) due(k + "fate", () => finishEscape(null), w);
+  }
+}
+function finishEscape(victim) {
+  if (state.phase !== "escape") return;
+  const key = "escape:" + nightKey();
+  if (acted.has(key)) return;
+  acted.add(key);
+  toMorning(victim, { esc: Object.assign({}, state.esc, { step: "done" }) });
 }
 
 /* ---------- night ---------- */
@@ -1478,18 +2011,18 @@ async function pickVictim(target) {
 function recruitTonight() {
   if (!state) return false;
   let tOut = 0;
-  for (const l of state.log) if (l.kind === "banish" && l.who && roleOf(l.who) === "traitor") tOut++;
+  for (const l of state.log) if (gone(l) && roleOf(l.who) === "traitor") tOut++;
   return !state.recruitUsed && (state.traitorCount || 0) >= 3 && tOut === 2 && (state.traitorCount || 0) - tOut === 1;
 }
-function startNight(extra) {
-  const rec = recruitTonight(), nightEnds = after(P().night);
-  setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, nightFree: false, recruitNight: rec ? state.day : null }, extra || {}));
+function startNight(more) {
+  const rec = recruitTonight(), hid = !rec && hiddenTonight(state.day), nightEnds = after(P().night / (hid ? 2 : 1));
+  setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, nightFree: false, recruitNight: rec ? state.day : null, hid: hid ? state.day : null }, more || {}));
   notify(everyone(), "Night falls", (rec ? "Two Traitors have been found. Tonight only, the last Traitor may recruit a Faithful instead of murdering. " : "")
     + "The Traitors have until " + clockAt(nightEnds) + " to decide.");
-  notify(everyone(), "The night is over", "Open the app to see who came down to breakfast.", nightEnds);
+  notify(everyone(), "The night is over", "Open the app to see what happened in the castle.", nightEnds);
 }
 // the night's deadline; a night that started with a longer deadline is capped at the current night length
-const nEnd = s => s.nightEnds && !s.nightFree ? Math.min(s.nightEnds, (s.phaseAt || s.nightEnds) + mins(P().night)) : s.nightEnds;
+const nEnd = s => s.nightEnds && !s.nightFree ? Math.min(s.nightEnds, (s.phaseAt || s.nightEnds) + mins(P().night / (s.hid === s.day ? 2 : 1))) : s.nightEnds;
 function plurality() {
   const cnt = {};
   for (const m of aliveMates()) { const t = pickOf(m); if (t && isAlive(t) && !myRole.mates.includes(t)) cnt[t] = (cnt[t] || 0) + 1; }
@@ -1500,6 +2033,7 @@ function plurality() {
 }
 function nightAuto(now) {
   const s = state, tag = G() + ":" + s.day + ":night:", mine = myOfferSent();
+  if (hidNight()) { if (now >= nEnd(s)) due(tag + "end", () => commitMarks(markRank()), true); return; }
   if (mine && mine.day === s.day) {
     if (ansDone[mine.key]) return finishRecruit(mine, ansDone[mine.key].yes);
     if (now >= nEnd(s)) due(tag + "end", () => endNight(null), true);
@@ -1518,6 +2052,9 @@ function endNight(victim, patch) {
   const key = "murder:" + nightKey();
   if (acted.has(key)) return;
   acted.add(key);
+  toMorning(victim, patch);
+}
+function toMorning(victim, patch) {
   setState(Object.assign({ phase: "morning", victim, alive: victim ? state.alive.filter(x => x !== victim) : state.alive,
     log: state.log.concat([{ day: state.day, kind: "murder", who: victim }]) }, patch || {}, { shield: null }));
   if (victim) {
@@ -1572,9 +2109,110 @@ async function finishRecruit(mine, yes) {
 async function sendChat(text) {
   if (!isTraitor() || !gkKey || !unlocked() || !isAlive(pid)) return;
   send("chat/" + G() + "/" + rid(10), await seal(gkKey, JSON.stringify({ from: pid, text: clip(text, 300), ts: Date.now() })));
-  const k = "chatping:" + Math.floor(Date.now() / 120000);
-  if (!acted.has(k)) { acted.add(k); notify(aliveMates().filter(m => m !== pid), "Traitors Night", "You have a new private message."); }
+  tellPhones("notes", aliveMates().filter(m => m !== pid));
 }
+
+/* ---------- notes: the chat for everybody, private chats, and your own notes ---------- */
+// Threads: "all" (everybody), "notes", and one per player (their id). For a Faithful "notes" is a page only they see.
+// For a Traitor it is the Traitors' chat. Both look exactly the same, and every alert says the same words.
+const NEW_MSG = "You have a new message in Notes.";
+const talk = {}; // decrypted messages: key -> { th: thread, from, text, ts }
+const talkBad = new Set();
+let ckKey = null, ckFor = null, talksFor = null;
+const pairKeys = {};
+async function pairKey(id) {
+  const p = players.get(id);
+  if (!p || !p.pub) return null;
+  const k = id + p.pub.x;
+  return pairKeys[k] || (pairKeys[k] = await aesFor(myKeys.priv, p.pub));
+}
+async function readTalks(g) {
+  if (!inRoster(pid) || !myRole || !myKeys) return;
+  if (ckFor !== g) {
+    // games dealt before this chat existed have no key for it: use one every phone in the game can work out
+    ckKey = await importGk(myRole.ck || btoa(String.fromCharCode(...(await sha("ck:" + g + (state.dealerPub || {}).x)).match(/../g).map(h => parseInt(h, 16)))));
+    ckFor = g;
+  }
+  if (talksFor !== g) { talksFor = g; try { const c = JSON.parse(store.get("talks:" + room + ":" + g) || "{}"); for (const k in c) talk[k] = c[k]; } catch {} }
+  let fresh = false, alertMe = false;
+  const add = (k, th, from, m) => {
+    talk[k] = { th, from, text: clip(m.x, 300), ts: Number(m.ts) || 0 }; fresh = true;
+    if (from !== pid && Date.now() - talk[k].ts < 120000) alertMe = true;
+  };
+  for (const b in bag.msg) if (b.startsWith(g + "/") && !talk["m" + b] && !talkBad.has("m" + b)) {
+    try { const m = JSON.parse(await unseal(ckKey, bag.msg[b])); if (inRoster(m.f)) add("m" + b, "all", m.f, m); } catch { talkBad.add("m" + b); }
+  }
+  for (const b in bag.dm) {
+    const d = bag.dm[b];
+    if (!b.startsWith(g + "/") || talk["d" + b] || talkBad.has("d" + b) || !d || (d.a !== pid && d.b !== pid)) continue;
+    const other = d.a === pid ? d.b : d.a, key = await pairKey(other);
+    if (!key) continue;
+    try { const m = JSON.parse(await unseal(key, d.box)); add("d" + b, other, d.a, m); } catch { talkBad.add("d" + b); }
+  }
+  // a message its writer deleted disappears here too
+  for (const k of talkGone) if (talk[k]) { delete talk[k]; fresh = true; }
+  if (fresh) {
+    const mineNow = {}; for (const k of Object.keys(talk).filter(k => k.slice(1).startsWith(g + "/")).sort((a, b) => talk[a].ts - talk[b].ts).slice(-300)) mineNow[k] = talk[k];
+    store.set("talks:" + room + ":" + g, JSON.stringify(mineNow));
+  }
+  if (alertMe) ping("Traitors Night", NEW_MSG);
+}
+const talkGone = new Set();
+// phones get one alert, not one per message
+function tellPhones(th, ids) {
+  const k = "msgping:" + th, now = Date.now(), last = Number(store.get(k)) || 0;
+  if (now - last < (th === "all" ? 600000 : 120000)) return;
+  const busyChat = th === "all" && Object.values(talk).some(m => m.th === "all" && m.from !== pid && now - m.ts < 600000);
+  store.set(k, String(now));
+  if (!busyChat) notify(ids, "Traitors Night", NEW_MSG);
+}
+const ownKey = () => "nl:" + room + ":" + G();
+function ownNotes() {
+  let l = [];
+  try { l = JSON.parse(store.get(ownKey()) || "null") || []; } catch {}
+  const old = store.get("notes:" + room + ":" + G()); // written before Notes became a chat
+  if (old && old.trim()) { l.unshift({ x: old.trim().slice(0, 2000), ts: state.phaseAt || Date.now() }); store.set(ownKey(), JSON.stringify(l)); }
+  if (old != null) store.del("notes:" + room + ":" + G());
+  return l;
+}
+const sharedNotes = () => isTraitor() && unlocked() && !!gkKey;
+function threadMsgs(th) {
+  if (th !== "notes") return Object.keys(talk).filter(k => talk[k].th === th && k.slice(1).startsWith(G() + "/")).map(k => Object.assign({ k }, talk[k])).sort((a, b) => a.ts - b.ts);
+  const own = ownNotes().map((n, i) => ({ k: "n" + i, from: pid, text: n.x, ts: n.ts, lock: !!n.l }));
+  return (sharedNotes() ? own.concat(Object.keys(chatDec).filter(k => k.startsWith(G() + "/")).map(k => Object.assign({ k: "c" + k }, chatDec[k]))) : own).sort((a, b) => a.ts - b.ts);
+}
+async function sendTalk(th, text) {
+  text = clip(text, 300);
+  if (!text || !state || !state.gid) return;
+  if (th === "notes") {
+    if (sharedNotes() && isAlive(pid) && !noteLock) return sendChat(text);
+    const l = ownNotes(); l.push(noteLock ? { x: text, ts: Date.now(), l: 1 } : { x: text, ts: Date.now() }); store.set(ownKey(), JSON.stringify(l.slice(-200)));
+    return render();
+  }
+  if (!isAlive(pid) && state.phase !== "over") return;
+  if (th === "all") { if (!ckKey) return; send("msg/" + G() + "/" + rid(12), await seal(ckKey, JSON.stringify({ f: pid, x: text, ts: Date.now() }))); tellPhones("all", everyone().filter(x => x !== pid)); return; }
+  const key = await pairKey(th);
+  if (!key) return;
+  send("dm/" + G() + "/" + rid(12), { a: pid, b: th, box: await seal(key, JSON.stringify({ x: text, ts: Date.now() })) });
+  tellPhones("d" + th, [th]);
+}
+function deleteTalk(m) {
+  if (m.from !== pid) return;
+  const t = m.k[0], key = m.k.slice(1);
+  if (t === "n") { const l = ownNotes(); l.splice(Number(key), 1); store.set(ownKey(), JSON.stringify(l)); }
+  else if (t === "c") { send("chat/" + key, null); delete chatDec[key]; }
+  else { send((t === "m" ? "msg/" : "dm/") + key, null); talkGone.add(m.k); delete talk[m.k]; }
+  refresh();
+}
+let notesOpen = false, thread = "all", noteLock = false, tapped = "";
+const readMap = () => { try { return JSON.parse(store.get("read:" + room + ":" + G()) || "{}"); } catch { return {}; } };
+function unread(th) { const seen = readMap()[th] || 0; return threadMsgs(th).filter(m => m.from !== pid && m.ts > seen).length; }
+function markRead(th) {
+  const r = readMap(), l = threadMsgs(th), top = l.length ? l[l.length - 1].ts : 0;
+  if (top > (r[th] || 0)) { r[th] = top; store.set("read:" + room + ":" + G(), JSON.stringify(r)); }
+}
+const threadIds = () => ["all", "notes"].concat(state.roster.map(r => r.id).filter(id => id !== pid));
+const unreadAll = () => (state && state.gid && inRoster(pid) ? threadIds().reduce((n, t) => n + unread(t), 0) : 0);
 
 /* ---------- reveal sequences ---------- */
 function fnv(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1583,7 +2221,7 @@ const buzzed = {};
 function seqInfo() {
   const s = state;
   if (!s || (s.phase !== "banished" && s.phase !== "morning")) return null;
-  const key = G() + ":" + s.phase + ":" + s.day + ":" + (s.round || 0) + ":" + (s.phase === "banished" ? s.out || "tie" : s.victim || "none");
+  const key = G() + ":" + s.phase + ":" + s.day + ":" + (s.round || 0) + ":" + (s.phase === "banished" ? s.out || (s.none ? "nobody" : "tie") : s.victim || "none");
   const steps = [], extra = {}, d = ms => ms * SCALE;
   if (s.phase === "banished") {
     const rec = (s.rounds || [])[(s.rounds || []).length - 1] || { votes: {}, tally: {} };
@@ -1591,10 +2229,13 @@ function seqInfo() {
     extra.order = Object.keys(rec.votes).sort((a, b) => fnv(key + a) - fnv(key + b));
     for (let n = 5; n >= 1; n--) steps.push({ k: "count", n, d: d(1000) });
     extra.order.forEach((v, i) => steps.push({ k: "votes", n: i + 1, v, d: d(EXPLAIN) }));
+    if (rec.ring) { extra.ringAt = steps.length; steps.push({ k: "ringoff", d: d(6000) }); }
     if (s.out) {
       steps.push({ k: "drum", d: d(3000) }, { k: "name", d: d(2800) });
+      extra.neck = steps.length;
+      steps.push({ k: "neck", d: d(NECK_MS) });
       for (let n = 3; n >= 1; n--) steps.push({ k: "rcount", n, d: d(1000) });
-    } else steps.push({ k: "tie", d: d(8000) });
+    } else steps.push({ k: s.none ? "nobody" : "tie", d: d(8000) });
   } else {
     extra.order = s.alive.slice().sort((a, b) => fnv(key + a) - fnv(key + b));
     steps.push({ k: "intro", d: d(3200) });
@@ -1618,11 +2259,12 @@ function buzz(key) {
 }
 
 /* ---------- render ---------- */
+let wasInGame = null;
 function render() {
-  const inRoom = !!room && joined;
+  const inRoom = !!room && (joined || admView);
   $("home").hidden = inRoom;
   $("roomView").hidden = !inRoom;
-  if (!inRoom) { $("sheet").hidden = true; $("letter").hidden = true; return renderHome(); }
+  if (!inRoom) { $("sheet").hidden = $("notesSheet").hidden = $("letter").hidden = true; return renderHome(); }
 
   $("roomCode").textContent = room;
   $("moveNote").hidden = !moveNote; $("moveNoteTxt").textContent = moveNote;
@@ -1630,14 +2272,26 @@ function render() {
   $("connText").textContent = connected ? "Online" : "Reconnecting";
   const phase = state ? state.phase : "lobby";
   const inGame = phase !== "lobby";
-  $("roleBtn").hidden = !(inGame && inRoster(pid));
-  $("leaveBtn").hidden = inGame && inRoster(pid);
+  const playing = inGame && inRoster(pid), un = playing ? unreadAll() : 0;
+  $("roleBtn").hidden = !playing;
+  // by day Notes sits under My role; at night it moves to the bottom of the page
+  $("notesBtn").hidden = !playing || (phase === "night" && isAlive(pid));
+  $("notesBtn").textContent = "Notes" + (un ? " (" + un + ")" : "");
+  $("leaveBtn").textContent = admView ? "Back" : playing ? "🏠" : "Leave";
+  $("leaveBtn").setAttribute("aria-label", admView ? "Back" : playing ? "Home" : "Leave this server");
+  // the game needs the page: the alerts panel closes when it starts
+  if (inGame !== wasInGame) { if (inGame && wasInGame === false) alertsOpen = false; wasInGame = inGame; }
+  $("admBar").hidden = !admView;
+  if (admView) { $("admTxt").textContent = admOn ? "You host this server now." : "You are looking at this server as the admin."; $("admCtl").textContent = admOn ? "Give back control" : "Take control"; $("admJoin").hidden = inGame; }
+  $("admHere").hidden = admView || !Object.keys(bag.adm).length;
   renderPlayers(inGame);
+  $("players").hidden = phase === "escape" && escMe();
   $("lobby").hidden = inGame;
   $("game").hidden = !inGame;
   if (!inGame) renderLobby(); else { renderStage(); renderJournal(); }
   renderAlerts();
   renderSheet();
+  renderNotes();
   renderLetter();
 }
 
@@ -1646,17 +2300,22 @@ function renderHome() {
   renderPicker();
   const hasRoom = !!room;
   $("homeLead").textContent = hasRoom
-    ? (ready ? (players.size ? "In room " + room + " now: " + sorted().map(p => p.name).join(", ") + "." : "You are opening room " + room + ". Add your name to join.") : "Looking for room " + room + "…")
+    ? (ready ? (sorted().length ? "On server " + room + " now: " + sorted().map(p => p.name).join(", ") + "." : "You are opening server " + room + ". Add your name to join.") : "Looking for server " + room + "…")
     : "Up to three of you are Traitors. The rest are Faithful. Find the Traitors before they murder you all.";
-  $("joinBtn").textContent = wantJoin ? "Joining…" : hasRoom ? "Join room " + room : "Create a room";
-  $("joinBtn").disabled = wantJoin || !myKeys;
+  $("joinBtn").textContent = wantJoin ? "Joining…" : hasRoom ? "Join server " + room : "Create a server";
+  const shut = !hasRoom && !netOpen && !ownerKey;
+  $("joinBtn").disabled = wantJoin || !myKeys || shut;
+  const back = cleanRoom(store.get("lastRoom")), canBack = !hasRoom && back && store.get("in:" + back);
+  $("backBtn").hidden = !canBack; if (canBack) $("backBtn").textContent = "↩ Back to server " + back;
+  $("netBtn").hidden = !ownerKey;
   $("codeJoin").hidden = hasRoom;
   const inp = $("nameInput");
   if (!inp.value && myName && document.activeElement !== inp) inp.value = myName;
-  $("homeErr").hidden = !homeErr; $("homeErr").textContent = homeErr;
+  const he = homeErr || (shut ? "Only the admin can open servers right now. Join one with its code." : "");
+  $("homeErr").hidden = !he; $("homeErr").textContent = he;
   $("ownerNote").hidden = !ownerKey;
   $("iosTip").hidden = !(isIOS && !standalone);
-  $("ownerNote").textContent = ownerNote || "You host every game you join on this phone.";
+  $("ownerNote").textContent = ownerNote || "You are the admin. You host every server you join on this phone.";
 }
 
 function renderPlayers(inGame) {
@@ -1679,7 +2338,7 @@ function renderPlayers(inGame) {
 }
 
 function renderLobby() {
-  const link = location.origin + location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+  const link = roomLink();
   if ($("shareLink").value !== link) $("shareLink").value = link;
   const host = isHost(), n = sorted().filter(p => p.pub).length;
   const pace = paceOf(state), PC = PACE[pace];
@@ -1702,12 +2361,16 @@ function renderLobby() {
   [...$("mSeg").children].forEach((b, i) => { b.dataset.m = PC.talk[i]; b.textContent = PC.talk[i] + " min"; b.setAttribute("aria-pressed", String(PC.talk[i] === m)); b.disabled = !host; });
   const x = !(state && state.missions === false) ? "on" : "off";
   for (const b of $("xSeg").children) { b.setAttribute("aria-pressed", String(b.dataset.x === x)); b.disabled = !host; }
+  const hm2 = (state && state.hidMode) || "rules";
+  $("hidWrap").hidden = !host;
+  for (const b of $("hSeg").children) b.setAttribute("aria-pressed", String(b.dataset.h === hm2));
+  if (host) $("hidNote").textContent = hidText(Math.max(n, MIN), Math.min(t, maxTraitors(Math.max(n, MIN))), hm2);
   if (!store.get("alertsSeen")) { alertsOpen = true; store.set("alertsSeen", "1"); }
   $("startBtn").hidden = !host;
   $("startBtn").disabled = n < MIN;
   const cap = maxTraitors(n);
   $("lobbyNote").textContent = !host ? (hostId() ? "Waiting for " + nameOf(hostId()) + " to start the game." : "Waiting for the host to join and start the game.")
-    : n < MIN ? "You need at least " + MIN + " players. With 3 Traitors it is best with 9 to 15."
+    : n < MIN ? "You need at least " + MIN + " players. With 3 Traitors it is best with 9 or more."
     : (t > cap ? "With " + n + " players the game will pick " + cap + " traitor" + (cap > 1 ? "s" : "") + ". " : "") + n + " players are in. Start when everyone has joined.";
 }
 
@@ -1724,10 +2387,10 @@ function renderStage() {
   st.replaceChildren();
   const hostBtn = (txt, fn, cls) => host ? el("button", { class: cls || "primary", type: "button", onclick: fn }, txt) : null;
   const waitHost = txt => host ? null : el("p", { class: "muted center" }, "Waiting for " + (hostId() ? nameOf(hostId()) : "the host") + " to " + txt + ".");
-  if (!me) st.append(el("p", { class: "muted center" }, "This game started before you joined. You can watch, and you will be in the next one."));
+  if (!me) st.append(el("p", { class: "muted center" }, admView ? "You see what everybody sees. Roles, secret items, notes and chats stay hidden from the admin too." : "This game started before you joined. You can watch, and you will be in the next one."));
   const autoNote = txt => el("p", { class: "when-line" }, txt);
   if (host && s.roster) {
-    const need = s.roster.map(r => r.id).filter(id => !roleOf(id) && (s.phase === "over" || (s.log || []).some(l => l.kind === "banish" && l.who === id)));
+    const need = s.roster.map(r => r.id).filter(id => !roleOf(id) && (s.phase === "over" || (banished(id) && !(s.phase === "banished" && s.out === id && !seqInfo().done))));
     for (const id of need) st.append(el("div", { class: "panel stack" },
       el("p", { class: "muted" }, nameOf(id) + "'s phone never revealed the role. If you know it, set it here (everyone sees that the host set it)."),
       el("div", { class: "row" },
@@ -1749,18 +2412,19 @@ function renderStage() {
     if (me) st.append(el("button", { class: "primary", type: "button", onclick: openSheet }, "See my role in private"));
     st.append(el("p", { class: "muted center" }, seen.length + " of " + s.roster.length + " have seen their role"));
     if (left.length) st.append(el("div", { class: "chips" }, ...left.map(r => el("span", { class: "chip" }, r.name))));
-    st.append(autoNote("Day 1 starts when everyone has seen their role, or at " + clockAt((s.phaseAt || 0) + mins(P().roles)) + "."));
+    st.append(autoNote("Day 1 starts when everyone has seen their role, or at " + clockAt(rolesAt()) + "."));
     if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startDay(1) }, "Start day 1 now"));
   }
 
   else if (s.phase === "mission") {
-    const m = s.mission, M = MISSIONS[m.i] || ["Mission", ""];
+    const m = s.mission, M = missionOf(m.i);
     const played = m.team.filter(playedBy);
     const onTeam = m.team.includes(pid), mine = playedBy(pid) || acted.has("card:" + cardPre());
     st.append(head("Day " + s.day + " · Mission · Pot " + potText(s.pot), M[0], null));
     st.append(el("div", { class: "verdict" }, el("p", null, M[1]), el("p", { class: "label" }, "Worth " + potText(m.worth))));
-    st.append(el("p", { class: "label center" }, "The team"), el("div", { class: "chips" }, ...m.team.map(id => el("span", { class: "chip" }, nameOf(id) + (id === pid ? " (you)" : "")))));
-    st.append(el("p", { class: "muted center" }, "Play the challenge for real. If the team wins and nobody sabotages, the pot grows and one team member gets a secret shield for tonight."));
+    if (m.all) st.append(el("div", { class: "banner" }, "Everybody plays this mission together."));
+    else st.append(el("p", { class: "label center" }, "The team"), el("div", { class: "chips" }, ...m.team.map(id => el("span", { class: "chip" }, nameOf(id) + (id === pid ? " (you)" : "")))));
+    st.append(el("p", { class: "muted center" }, "Play it for real. If " + (m.all ? "you all win" : "the team wins") + " and nobody sabotages, the pot grows and one of " + (m.all ? "you" : "the team") + " finds an item."));
     if (onTeam && me && alive) {
       if (mine) st.append(el("p", { class: "muted center" }, "You played your secret card."));
       else {
@@ -1779,12 +2443,14 @@ function renderStage() {
         el("button", { class: "grow" + (m.won === false ? " on" : ""), type: "button", onclick: () => setState({ mission: Object.assign({}, state.mission, { won: false }) }) }, "Team lost")));
     }
     if (m.won != null) st.append(el("p", { class: "muted center" }, "The team " + (m.won ? "won" : "lost") + " the challenge. " + (played.length === m.team.length ? "Counting the cards…" : "Waiting for every secret card…")));
-    if (s.mEnds) st.append(autoNote("If the mission isn't finished by " + clockAt(s.mEnds) + ", the round table opens without it."));
+    const slow = m.won != null ? m.team.filter(id => !playedBy(id)) : [];
+    if (slow.length && slow.length < 8) st.append(el("div", { class: "chips" }, ...slow.map(id => el("span", { class: "chip" }, "Waiting: " + nameOf(id)))));
+    if (s.mEnds) st.append(autoNote("The mission ends at " + clockAt(s.mEnds) + ". Without a result by then, the round table opens without it."));
     if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => startTalk(s.day) }, "Skip the mission"));
   }
 
   else if (s.phase === "mresult") {
-    const m = s.mission, M = MISSIONS[m.i] || ["Mission"];
+    const m = s.mission, M = missionOf(m.i), it = items().find(x => x.id === m.prize);
     const ok = m.gain > 0;
     st.append(head("Day " + s.day + " · " + M[0], null, null));
     st.append(el("div", { class: "verdict " + (ok ? "f" : "t") },
@@ -1792,10 +2458,17 @@ function renderStage() {
       el("p", { class: "muted" }, m.k > 0 ? (m.k === 1 ? "1 sabotage card was played. Nobody knows by whom." : m.k + " sabotage cards were played. Nobody knows by whom.")
         : m.won ? "Every card was Help." : "The team lost the challenge. Every card was Help.")));
     st.append(el("p", { class: "big" }, "Pot: " + potText(s.pot)));
-    if (m.shieldWon) st.append(seesShield()
-      ? el("div", { class: "banner" }, (s.shield === pid ? "You get" : nameOf(s.shield) + " gets") + " the shield. Only the team can see this. If the Traitors pick " + (s.shield === pid ? "you" : nameOf(s.shield)) + " tonight, nobody dies.")
-      : el("p", { class: "muted center" }, "One team member won a secret shield for tonight. Only the team knows who."));
-    st.append(autoNote("The round table opens at " + clockAt((s.phaseAt || 0) + mins(P().mres)) + "."));
+    if (it) {
+      if (it.vis === "all") st.append(el("div", { class: "verdict" }, el("p", { class: "itemico" }, ITEM[it.k].i), el("p", { class: "display big" }, (it.h === pid ? "You win " : nameOf(it.h) + " wins ") + ITEM[it.k].n),
+        el("p", { class: "muted" }, "Everybody knows it. " + ITEM[it.k].d)));
+      else {
+        // the same words and the same button for everyone, so a glance at a phone gives nothing away
+        st.append(el("div", { class: "banner" }, it.vis === "some" ? "Somebody found an item. Only a few of you know who, and what it is." : "Somebody found an item. Only they know what it is."));
+        if (me && alive) st.append(el("button", { class: "primary", type: "button", onclick: () => openSheet("look") }, "👁 Look in secret"),
+          el("p", { class: "muted center" }, "Everybody should look, so nobody can tell who found it."));
+      }
+    }
+    st.append(autoNote("The round table opens at " + clockAt(mresAt()) + "."));
     if (host) st.append(el("button", { class: "primary", type: "button", onclick: () => startTalk(s.day) }, "Open the round table now"));
   }
 
@@ -1820,6 +2493,8 @@ function renderStage() {
       for (const c of s.cands) if (c !== pid) grid.append(el("button", { type: "button", class: mine === c ? "on" : "", "data-name": nameOf(c), onclick: () => castVote(c) }, face(c), nameOf(c)));
       st.append(grid);
       st.append(el("p", { class: "muted center" }, mine ? "Your secret vote: " + nameOf(mine) + ". You can change it until everyone has voted." : "Your vote stays secret. Nobody sees any vote until everyone has voted."));
+      const dg = myItem("dagger");
+      if (dg) st.append(el("button", { class: "small" + (dagger() ? " on" : " ghost"), type: "button", onclick: toggleDagger }, dagger() ? "🗡️ Your vote counts as 2 (tap to undo)" : "🗡️ Use the Dagger: make this vote count as 2"));
     } else if (me) st.append(el("p", { class: "muted center" }, "You are out, so you can't vote."));
     st.append(el("p", { class: "label center" }, votes.length + " of " + s.voters.length + " have voted"));
     const waiting = s.voters.filter(v => !done.has(v));
@@ -1828,8 +2503,18 @@ function renderStage() {
     if (host && votes.length) st.append(el("button", { class: "small ghost", type: "button", onclick: closeVote }, "Close the vote now (" + votes.length + " votes)"));
   }
 
+  else if (s.phase === "ring") {
+    st.append(head("Day " + s.day + " · The Round Table", "All votes are in", null));
+    st.append(timer(s.ringEnds, "", "Counting…"));
+    st.append(el("div", { class: "verdict" }, el("p", { class: "itemico" }, "💍"), el("p", null, "Whoever has the Ring can use it now, before anybody knows the votes. It takes away 2 votes against its holder.")));
+    const rg = myItem("ring");
+    if (rg) st.append(usedNow("ring") ? el("div", { class: "banner" }, "You use the Ring. 2 votes against you will not count.")
+      : el("button", { class: "primary", type: "button", onclick: () => useItem(rg) }, "Use the Ring now"));
+    st.append(el("p", { class: "muted center" }, "Then the votes are read out one by one, and everyone explains their choice."));
+  }
+
   else if (s.phase === "banished") {
-    const q = seqInfo(), k = q.step.k, rec = q.rec;
+    const q = seqInfo(), k = q.step.k, rec = q.rec, dagBy = rec.dag || {}, ringOn = rec.ring && q.i >= q.ringAt;
     const r = s.out ? roleOf(s.out) : null, oc = r ? outcome() : null;
     st.append(head("Day " + s.day + " · The Round Table" + (s.round > 1 ? " · Revote " + (s.round - 1) : ""), null, null));
     const ties = (s.rounds || []).slice(0, -1);
@@ -1845,7 +2530,8 @@ function renderStage() {
       st.append(el("div", { class: "verdict pop", key: q.sig },
         el("p", { class: "label" }, "Vote " + q.step.n + " of " + q.order.length),
         el("div", { class: "row", style: "justify-content:center;gap:14px" }, face(v, "vface"), el("span", { class: "big" }, "→"), face(t, "vface")),
-        el("p", { class: "display big" }, (v === pid ? "You" : nameOf(v)) + " voted for " + (t === pid ? "you" : nameOf(t)))));
+        el("p", { class: "display big" }, (v === pid ? "You" : nameOf(v)) + " voted for " + (t === pid ? "you" : nameOf(t))),
+        dagBy[v] ? el("p", { class: "tag-t" }, "🗡️ With the Dagger: this vote counts as 2") : null));
       st.append(el("p", { class: "muted center" }, v === pid ? "Explain your choice to everyone." : nameOf(v) + ", explain your choice."));
       st.append(timer(q.stepEnd, "sm", "Next…"));
       if (host || v === pid) st.append(el("button", { class: "ghost", type: "button", onclick: () => jumpTo(q, q.i + 1) }, v === pid ? "I'm done, next vote" : "Next vote"));
@@ -1853,11 +2539,12 @@ function renderStage() {
     if (k !== "count") {
       const shown = q.order.slice(0, shownN);
       const counts = {}; for (const c of Object.keys(rec.tally)) counts[c] = 0;
-      for (const v of shown) counts[rec.votes[v]] = (counts[rec.votes[v]] || 0) + 1;
+      for (const v of shown) counts[rec.votes[v]] = (counts[rec.votes[v]] || 0) + (dagBy[v] ? 2 : 1);
+      if (ringOn && rec.ring.n) counts[rec.ring.who] -= rec.ring.n;
       const max = Math.max(1, ...Object.values(counts));
-      if (shown.length && (k === "votes" || k === "drum" || k === "tie")) {
+      if (shown.length && ["votes", "ringoff", "drum", "tie", "nobody"].includes(k)) {
         const bl = el("ul", { class: "ballots" });
-        shown.forEach(v => bl.append(el("li", null, el("span", null, v === pid ? "You voted" : nameOf(v) + " votes"), el("span", { class: "vt" }, rec.votes[v] === pid ? "You" : nameOf(rec.votes[v])))));
+        shown.forEach(v => bl.append(el("li", null, el("span", null, v === pid ? "You voted" : nameOf(v) + " votes"), el("span", { class: "vt" }, (rec.votes[v] === pid ? "You" : nameOf(rec.votes[v])) + (dagBy[v] ? " 🗡️ ×2" : "")))));
         st.append(el("p", { class: "label" }, "Votes revealed: " + shown.length + " of " + q.order.length), bl);
       }
       const bars = el("ul", { class: "bars" });
@@ -1868,14 +2555,31 @@ function renderStage() {
         st.append(el("div", { class: "verdict pop" }, el("p", { class: "display big" }, "It's a tie"),
           el("p", { class: "muted" }, s.tied.map(nameOf).join(" and ") + " have the most votes. Everyone votes again, only for them.")));
       }
+      if (k === "ringoff") st.append(el("div", { class: "verdict pop", key: q.sig }, el("p", { class: "itemico" }, "💍"), el("p", { class: "display big" }, (rec.ring.who === pid ? "You used" : nameOf(rec.ring.who) + " used") + " the Ring"),
+        el("p", { class: "muted" }, rec.ring.n ? rec.ring.n + (rec.ring.n > 1 ? " votes" : " vote") + " against " + (rec.ring.who === pid ? "you" : nameOf(rec.ring.who)) + " are taken away." : "But there were no votes against " + (rec.ring.who === pid ? "you" : nameOf(rec.ring.who)) + ".")));
+      if (k === "nobody" || (k === "end" && s.none)) st.append(el("div", { class: "verdict pop" }, el("p", { class: "display big" }, "Nobody is banished"), el("p", { class: "muted" }, "The Ring took away the only votes there were.")));
+      if (k === "end" && s.none) st.append(autoNote("Night falls at " + clockAt(nightAt(q)) + "."), hostBtn("Night falls now", () => startNight()) || "");
       if (k === "drum") st.append(el("p", { class: "big beat" }, "The player leaving the castle is…"));
-      if (k === "name" || k === "rcount" || k === "end") st.append(bigFace(s.out, k === "end"), el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
-      if ((k === "name" || k === "end") && s.fate) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
+      if (s.out && (k === "name" || k === "neck" || k === "rcount" || (k === "end" && !s.saved))) st.append(bigFace(s.out, k === "end"), el("p", { class: "big" + (k === "name" ? " pop" : "") }, (s.out === pid ? "You are" : nameOf(s.out) + " is") + " banished"));
+      if (k === "neck") {
+        st.append(el("p", { class: "label center" }, "The role is shown in"), timer(q.stepEnd, "sm", "Now…"));
+        const nk = myItem("necklace");
+        if (nk && q.stepEnd - Date.now() > 1500 * SCALE) st.append(usedNow("necklace") ? el("div", { class: "banner" }, "The Necklace is working…")
+          : el("div", { class: "verdict" }, el("p", null, "📿 You have the Necklace. Only you see this."), el("button", { class: "primary", type: "button", onclick: () => useItem(nk) }, s.out === pid ? "Save myself" : "Bring " + nameOf(s.out) + " back")));
+        st.append(el("p", { class: "muted center" }, "One minute of silence. If somebody has the Necklace, they can bring " + (s.out === pid ? "you" : nameOf(s.out)) + " back now, and the role stays secret."));
+      }
+      if (k === "end" && s.saved) {
+        buzz(q.key + "saved");
+        st.append(bigFace(s.out), el("div", { class: "verdict pop f" }, el("p", { class: "itemico" }, "📿"), el("p", { class: "display big" }, s.out === pid ? "You are back" : nameOf(s.out) + " is back"),
+          el("p", { class: "muted" }, "Somebody used the Necklace. " + (s.out === pid ? "You stay in the game and your role stays" : nameOf(s.out) + " stays in the game and their role stays") + " secret.")));
+        st.append(autoNote("Night falls at " + clockAt(nightAt(q)) + "."), hostBtn("Night falls now", () => startNight()) || "");
+      }
+      if ((k === "name" || k === "end") && s.fate && !s.saved) st.append(el("p", { class: "muted center" }, "Still tied after three votes, so fate decided."));
       if (k === "rcount") {
         st.append(el("p", { class: "muted center" }, s.out === pid ? "Tell them who you really are…" : nameOf(s.out) + ", tell us who you really are…"));
         st.append(el("div", { class: "count red", key: q.sig }, String(q.step.n)));
       }
-      if (k === "end" && s.out) {
+      if (k === "end" && s.out && !s.saved) {
         if (r) {
           buzz(q.key); st.append(el("div", { class: "verdict pop " + (r === "traitor" ? "t" : "f") },
             el("p", { class: "label" }, nameOf(s.out) + " was"), el("p", { class: "display big" }, r === "traitor" ? "A Traitor" : "Faithful")));
@@ -1894,7 +2598,6 @@ function renderStage() {
         }
       }
     }
-    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => jumpTo(q, q.last) }, "Skip the suspense"));
   }
 
   else if (s.phase === "night") {
@@ -1902,7 +2605,24 @@ function renderStage() {
     const rec = s.recruitNight === s.day;
     if (rec) st.append(el("div", { class: "banner" }, "Two Traitors have been found. Tonight, and only tonight, the last Traitor may recruit a Faithful instead of murdering. The chosen Faithful gets a secret letter and can say yes or no."));
     if (s.nightEnds) st.append(el("p", { class: "label center" }, "The Traitors decide until " + clockAt(nEnd(s))), timer(nEnd(s), "sm", "Dawn…"));
-    if (me && alive && isTraitor()) {
+    const notesB = () => el("button", { class: "ghost", type: "button", onclick: () => openNotes("notes") }, "Notes" + (unreadAll() ? " (" + unreadAll() + ")" : ""));
+    if (me && alive && isTraitor() && hidNight()) {
+      const mk = marksOf(pid).map(x => x.t), four = markRank(), mates = aliveMates();
+      st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "Tonight is different"), el("p", { class: "display big" }, "Mark four players"),
+        el("p", { class: "muted" }, "Nobody is murdered by your hand tonight. The four you mark play for their lives in the Escape Room before breakfast, and one of them may not come back.")));
+      st.append(el("p", { class: "label center" }, "You marked " + mk.length + " of 4"));
+      const grid = el("div", { class: "names" });
+      for (const id of s.alive.filter(x => x !== pid)) {
+        const by = mates.filter(m => marksOf(m).some(x => x.t === id)).map(m => m === pid ? "you" : nameOf(m));
+        grid.append(el("button", { type: "button", class: mk.includes(id) ? "on" : "", "data-name": nameOf(id), disabled: !mk.includes(id) && mk.length >= 4 ? "" : false, onclick: () => toggleMark(id) },
+          face(id), nameOf(id), el("small", null, by.length ? "marked by " + by.join(", ") : "mark?")));
+      }
+      st.append(grid);
+      st.append(el("p", { class: "label" }, "Marked as it stands"), four.length ? el("div", { class: "chips" }, ...four.map(id => el("span", { class: "chip" }, nameOf(id)))) : el("p", { class: "muted center" }, "Nobody yet."));
+      st.append(el("p", { class: "muted", style: "font-size:.88rem" }, "The Faithful with the most of your votes are marked. If it is equal, whoever was chosen first. One of you is marked as soon as another one of you chooses them. Empty places are filled by chance."));
+      if (four.length === 4 && mates.every(m => marksOf(m).length === 4)) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMarks(markRank()) }, "Send them to the Escape Room now"));
+      st.append(notesB());
+    } else if (me && alive && isTraitor()) {
       const mates = aliveMates(), mine = pickOf(pid), pend = pendingId(), sentO = myOfferSent();
       const canRecruit = rec && mates.length === 1 && !s.recruitUsed;
       if (sentO && sentO.day === s.day) {
@@ -1939,7 +2659,7 @@ function renderStage() {
           if (v) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMurder(v) }, "Murder " + nameOf(v) + " now"));
         }
       }
-      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Notes"));
+      st.append(notesB());
     } else if (me && alive) {
       st.append(el("p", { class: "muted center" }, "The Traitors are choosing. Keep looking at your phone so nobody can tell who is who."));
       const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
@@ -1949,12 +2669,12 @@ function renderStage() {
       for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
         onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, face(id), nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
       st.append(grid);
-      st.append(el("button", { class: "ghost", type: "button", onclick: () => openSheet("private") }, "Notes"));
+      st.append(notesB());
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
     if (s.nightEnds && Date.now() >= nEnd(s)) st.append(autoNote("Dawn is breaking. The Traitors' decision arrives as soon as one of their phones is online."));
-    if (host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => endNight(null) }, "Skip tonight's murder"));
-    if (seesShield() && isAlive(s.shield)) st.append(el("p", { class: "muted center" }, (s.shield === pid ? "You carry" : nameOf(s.shield) + " carries") + " the secret shield tonight."));
   }
+
+  else if (s.phase === "escape") renderEscape(st, s);
 
   else if (s.phase === "morning") {
     const q = seqInfo(), k = q.step.k, oc = outcome();
@@ -1978,7 +2698,7 @@ function renderStage() {
         buzz(q.key);
         if (s.victim) {
           st.append(bigFace(s.victim, true), el("p", { class: "big pop" }, (s.victim === pid ? "You were" : nameOf(s.victim) + " was") + " murdered in the night"));
-          st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, "The Traitors have killed"), el("p", { class: "display big" }, nameOf(s.victim)), el("p", { class: "muted" }, nameOf(s.victim) + " was Faithful and is out of the game.")));
+          st.append(el("div", { class: "verdict f" }, el("p", { class: "label" }, "The Traitors have taken"), el("p", { class: "display big" }, nameOf(s.victim)), el("p", { class: "muted" }, nameOf(s.victim) + " was Faithful and is out of the game.")));
         } else st.append(el("p", { class: "big pop" }, "Everyone survived the night"));
         if (oc) st.append(autoNote("The game is over…"));
         else {
@@ -1988,7 +2708,6 @@ function renderStage() {
         }
       }
     }
-    if (!q.done && host) st.append(el("button", { class: "small ghost", type: "button", onclick: () => jumpTo(q, q.last) }, "Skip the suspense"));
   }
 
   else if (s.phase === "over") {
@@ -1999,7 +2718,7 @@ function renderStage() {
       s.missions === false ? null : el("p", { class: "label" }, "They take the pot of " + potText(s.pot))));
     // the winners: every player on the winning side, with what happened to them
     const side = fw ? "faithful" : "traitor";
-    const how = id => isAlive(id) ? "still in the game" : s.log.some(l => l.kind === "banish" && l.who === id) ? "banished" : "murdered";
+    const how = id => isAlive(id) ? "still in the game" : banished(id) ? "banished" : "murdered";
     const winners = s.roster.filter(r => roleOf(r.id) === side);
     const wg = el("div", { class: "seats" });
     for (const r of winners) wg.append(el("div", { class: "seat" + (isAlive(r.id) ? "" : " empty") }, face(r.id, "sface"), r.id === pid ? "You" : r.name,
@@ -2017,17 +2736,179 @@ function renderStage() {
       st.append(el("p", { class: "label" }, "The Traitors' chat, now open to all"));
       st.append(chatNode(msgs));
     }
+    if (items().length) {
+      const il = el("ul", { class: "tally" });
+      for (const it of items()) il.append(el("li", null, el("span", null, ITEM[it.k].i + " " + nameOf(it.h) + " had " + ITEM[it.k].n), el("span", { class: "muted" }, "day " + it.day + (it.k === "shield" ? "" : it.used ? ", used on day " + it.used : ", never used"))));
+      st.append(el("p", { class: "label" }, "Who had what"), il);
+    }
     st.append(hostBtn("New game with the same players", () => setState({ phase: "lobby", gid: null, roster: null, alive: [], log: [], out: null, victim: null, winner: null })) || waitHost("start a new game"));
   }
 }
 
-function voteDetails(rec) {
-  const box = el("div", { class: "stack" });
-  const tl = el("ul", { class: "tally" });
-  Object.entries(rec.tally).sort((a, b) => b[1] - a[1]).forEach(([id, n]) => tl.append(el("li", null, el("span", null, nameOf(id)), el("b", null, n + (n === 1 ? " vote" : " votes")))));
-  box.append(el("p", { class: "label" }, "Final count"), tl,
-    el("p", { class: "muted", style: "font-size:.88rem" }, Object.entries(rec.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t)).join(" · ")));
-  return box;
+/* ---------- the Escape Room ---------- */
+// card art for the Escape Room: inline SVG, 120 x 180
+const CARD_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="cgSky" cx="50%" cy="34%" r="75%"><stop offset="0" stop-color="#fffbe9"/><stop offset=".38" stop-color="#f6dc97"/><stop offset="1" stop-color="#a8742a"/></radialGradient>
+<linearGradient id="cgWing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9d3a0"/></linearGradient>
+<linearGradient id="cgRobe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9b978"/></linearGradient>
+<radialGradient id="cgHell" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#8e1218"/><stop offset=".5" stop-color="#3b070c"/><stop offset="1" stop-color="#0c0204"/></radialGradient>
+<radialGradient id="cgMoon" cx="42%" cy="38%" r="65%"><stop offset="0" stop-color="#ff9d6b"/><stop offset=".6" stop-color="#d02a23"/><stop offset="1" stop-color="#7a0d12"/></radialGradient>
+<linearGradient id="cgFire" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd36b"/><stop offset=".45" stop-color="#ff6a1f"/><stop offset="1" stop-color="#b3111a" stop-opacity="0"/></linearGradient>
+<linearGradient id="cgBone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4dc"/><stop offset="1" stop-color="#b79a74"/></linearGradient>
+<linearGradient id="cgSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6262a"/><stop offset="1" stop-color="#4d060b"/></linearGradient>
+<linearGradient id="cgSteel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f3f3"/><stop offset="1" stop-color="#7c7f88"/></linearGradient>
+<linearGradient id="cgBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a1420"/><stop offset="1" stop-color="#1c070d"/></linearGradient>
+<pattern id="cgDia" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="none"/><path d="M0 6H12M6 0V12" stroke="#d1a84f" stroke-opacity=".16" stroke-width="1"/></pattern>
+</defs></svg>`;
+const FRAME = (c, bg) => `<rect x="1" y="1" width="118" height="178" rx="10" fill="${bg}"/><rect x="5" y="5" width="110" height="170" rx="7" fill="none" stroke="${c}" stroke-width="1.6"/><rect x="8.5" y="8.5" width="103" height="163" rx="5" fill="none" stroke="${c}" stroke-opacity=".5" stroke-width=".8"/>`;
+const TITLE = (t, c) => `<text x="60" y="164" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="13" letter-spacing="3" fill="${c}">${t}</text>`;
+const both = p => p + `<g transform="translate(120 0) scale(-1 1)">${p}</g>`;
+const ART = {
+  back: FRAME("#d1a84f", "url(#cgBack)") + `<rect x="9" y="9" width="102" height="162" rx="5" fill="url(#cgDia)"/>
+<circle cx="60" cy="90" r="33" fill="#1c070d" stroke="#d1a84f" stroke-width="1.6"/><circle cx="60" cy="90" r="29" fill="none" stroke="#d1a84f" stroke-opacity=".45" stroke-width=".8"/>
+<g stroke-linecap="round">${both(`<path d="M41 110 L74 73" stroke="#d1a84f" stroke-width="3"/><path d="M74 73 l5 -8 l-8 5 z" fill="#d1a84f"/><path d="M45 99 l8 8" stroke="#d1a84f" stroke-width="2.6"/>`)}</g>
+<path d="M60 74 c-10 0 -16 7 -16 15 c0 6 4 9 4 13 h24 c0 -4 4 -7 4 -13 c0 -8 -6 -15 -16 -15z" fill="#d1a84f"/><circle cx="54" cy="90" r="3.6" fill="#1c070d"/><circle cx="66" cy="90" r="3.6" fill="#1c070d"/><path d="M60 94 l-2 4 h4z" fill="#1c070d"/><path d="M54 102v-3M58 102v-3M62 102v-3M66 102v-3" stroke="#1c070d" stroke-width="1.4"/>
+${both(`<path d="M16 16 q12 0 12 12 M16 16 q0 12 12 12" fill="none" stroke="#d1a84f" stroke-width="1.2"/>`)}<g transform="translate(0 180) scale(1 -1)">${both(`<path d="M16 16 q12 0 12 12 M16 16 q0 12 12 12" fill="none" stroke="#d1a84f" stroke-width="1.2"/>`)}</g>`,
+  life: FRAME("#8a5a14", "url(#cgSky)") + `<g stroke="#fff7d6" stroke-opacity=".75" stroke-width="1.6">${Array.from({ length: 18 }, (x, i) => { const a = i * Math.PI / 9; return `<path d="M${(60 + Math.cos(a) * 26).toFixed(1)} ${(58 + Math.sin(a) * 26).toFixed(1)} L${(60 + Math.cos(a) * (i % 2 ? 40 : 47)).toFixed(1)} ${(58 + Math.sin(a) * (i % 2 ? 40 : 47)).toFixed(1)}"/>`; }).join("")}</g>
+${both(`<g fill="url(#cgWing)" stroke="#b98a3c" stroke-width=".9" stroke-linejoin="round">
+<path d="M55 74 C42 52 24 42 13 40 C14 50 16 56 20 62 C17 62 15 62 13 61 C15 70 19 76 25 81 C22 82 20 82 18 82 C22 91 28 96 35 99 C33 101 31 102 29 102 C36 110 46 110 55 104 Z"/>
+<path d="M55 78 C45 62 32 54 24 52 M55 86 C46 74 34 69 26 68 M55 94 C47 86 38 83 31 83 M55 100 C49 96 43 95 38 96" fill="none" stroke-opacity=".7"/></g>`)}
+<path d="M60 70 C50 70 47 78 46 88 C44 108 38 128 34 146 C50 152 70 152 86 146 C82 128 76 108 74 88 C73 78 70 70 60 70Z" fill="url(#cgRobe)" stroke="#b98a3c" stroke-width="1"/>
+<path d="M60 92 C57 112 54 130 52 149 M66 104 C68 120 70 134 71 148 M54 104 C51 120 47 134 45 147" fill="none" stroke="#c79a4e" stroke-width="1" stroke-opacity=".75"/>
+<path d="M47 86 C50 98 55 102 60 103 C65 102 70 98 73 86" fill="none" stroke="#c79a4e" stroke-width="5" stroke-linecap="round" stroke-opacity=".35"/>
+<path d="M56 100 L60 88 L64 100 Z" fill="#f0c9a0" stroke="#b98a3c" stroke-width=".7"/>
+<path d="M49 60 C47 45 73 45 71 60 C73 68 71 74 69 77 C70 66 66 62 60 62 C54 62 50 66 51 77 C49 74 47 68 49 60Z" fill="#b57b2c"/>
+<ellipse cx="60" cy="61" rx="8.6" ry="10.4" fill="#f7d7b2"/><path d="M51.6 58 C54 50 66 50 68.4 58 C64 54 56 54 51.6 58Z" fill="#b57b2c"/>
+<path d="M54.8 61.6 q1.8 1.5 3.6 0 M61.6 61.6 q1.8 1.5 3.6 0" stroke="#5b3a18" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M57.4 66.6 q2.6 1.8 5.2 0" stroke="#a5542f" stroke-width="1" fill="none" stroke-linecap="round"/>
+<ellipse cx="60" cy="40" rx="14" ry="4" fill="none" stroke="#fff3bf" stroke-width="4"/><ellipse cx="60" cy="40" rx="14" ry="4" fill="none" stroke="#e0a52f" stroke-width="1.8"/>` + TITLE("LIFE", "#5c3706"),
+  reaper: FRAME("#b3202a", "url(#cgHell)") + `<circle cx="60" cy="58" r="35" fill="url(#cgMoon)" opacity=".95"/><g fill="#7a0d12" opacity=".35"><circle cx="46" cy="44" r="5"/><circle cx="78" cy="38" r="3.4"/><circle cx="84" cy="62" r="6"/></g>
+<path d="M93 34 L84 150" stroke="#5a3b22" stroke-width="3.4" stroke-linecap="round"/><path d="M93 34 L84 150" stroke="#8a6238" stroke-width="1" stroke-linecap="round"/>
+<path d="M95 36 C74 18 44 20 24 40 C46 30 70 32 91 46 Z" fill="url(#cgSteel)" stroke="#2b2d33" stroke-width=".9"/>
+<path d="M58 38 C44 40 38 54 38 70 C32 80 25 110 21 148 C28 143 32 150 38 146 C44 151 50 145 57 150 C64 145 70 151 77 146 C83 150 88 144 95 149 C93 112 86 82 78 70 C78 52 72 40 58 38Z" fill="#0b0709" stroke="#3d1a1f" stroke-width="1.2"/>
+<path d="M58 44 C48 46 43 57 43 69 C44 80 50 86 58 88 C67 86 73 80 73 69 C73 57 68 46 58 44Z" fill="#000"/>
+<path d="M58 51 C50 51 46.5 57 46.5 63.5 C46.5 68.5 49.5 71 50 74.5 C50.4 78 52 79.5 53.5 79.5 H62.5 C64 79.5 65.6 78 66 74.5 C66.5 71 69.5 68.5 69.5 63.5 C69.5 57 66 51 58 51Z" fill="url(#cgBone)"/>
+<ellipse cx="53" cy="65" rx="4" ry="4.4" fill="#120305"/><ellipse cx="63" cy="65" rx="4" ry="4.4" fill="#120305"/><circle cx="53" cy="65.4" r="1.7" fill="#ff3b2f"/><circle cx="63" cy="65.4" r="1.7" fill="#ff3b2f"/>
+<path d="M58 69.5 l-1.9 3.4 h3.8z" fill="#120305"/><path d="M53 75.4 h10 M54.4 74v3.6M56.8 74v3.6M59.2 74v3.6M61.6 74v3.6" stroke="#3a2718" stroke-width=".8"/>
+<path d="M46 96 C44 116 40 132 37 144 M58 98 C58 118 58 134 57 148 M70 96 C73 116 77 132 80 145" fill="none" stroke="#3d1a1f" stroke-width="1.2"/>
+<path d="M80 92 C84 92 88 95 90 99 L86 104 C82 102 79 100 76 100Z" fill="#0b0709"/><g fill="url(#cgBone)"><rect x="84" y="97.5" width="9" height="2.3" rx="1.1"/><rect x="83.6" y="100.6" width="9" height="2.3" rx="1.1"/><rect x="83.4" y="103.7" width="8.6" height="2.3" rx="1.1"/></g>
+<path d="M12 150 C30 140 44 152 60 147 C78 141 92 152 108 146 V152 H12Z" fill="#2a0a0e" opacity=".9"/>` + TITLE("DEATH", "#ff8a6b"),
+  demon: FRAME("#b3202a", "url(#cgHell)") + `<path d="M14 150 C10 128 24 122 20 102 C32 112 30 124 34 128 C36 112 46 108 42 88 C56 102 52 118 58 122 C62 106 74 104 72 86 C86 100 80 118 86 126 C90 116 100 114 98 100 C110 116 106 136 106 150Z" fill="url(#cgFire)" opacity=".9"/>
+${both(`<path d="M46 50 C34 48 24 38 24 20 C30 30 42 32 53 40Z" fill="url(#cgBone)" stroke="#3a1a10" stroke-width="1"/><path d="M30 31 l6 -3 M36 38 l6 -4" stroke="#6d4a2e" stroke-width="1.1"/>
+<path d="M40 62 C30 58 25 52 22 46 C22 58 28 70 40 74Z" fill="#7d0c12"/>`)}
+<path d="M60 36 C44 36 36 48 38 66 C39 82 48 104 60 112 C72 104 81 82 82 66 C84 48 76 36 60 36Z" fill="url(#cgSkin)" stroke="#2b0306" stroke-width="1.4"/>
+${both(`<path d="M42 58 C48 56 54 59 57 64 C52 68 45 67 42 58Z" fill="#160204"/><path d="M45.5 60.5 C49 60 52.5 62 54.5 64.3 C51 65.6 47 64.6 45.5 60.5Z" fill="#ffd23f"/><ellipse cx="50.4" cy="62.8" rx="1" ry="2.2" fill="#160204"/>
+<path d="M40 54 C47 50 54 53 58 60" fill="none" stroke="#2b0306" stroke-width="2.8" stroke-linecap="round"/><path d="M44 74 C46 82 50 88 54 90" fill="none" stroke="#4d060b" stroke-width="1.6"/>`)}
+<path d="M57 72 L60 66 L63 72 C62 75 58 75 57 72Z" fill="#4d060b"/>
+<path d="M46 82 C54 87 66 87 74 82 C73 95 67 101 60 102 C53 101 47 95 46 82Z" fill="#160204"/><path d="M48 83.4 l3 7 l3 -5.6 l3 4.6 l3 -4 l3 4 l3 -4.6 l3 5.6 l3 -7" fill="url(#cgBone)"/><path d="M52 97 l2.4 -4 l2.6 5 l3 -4 l3 4 l2.6 -5 l2.4 4 C64 101 56 101 52 97Z" fill="url(#cgBone)"/>
+<path d="M56 111 L60 128 L64 111 C62 113 58 113 56 111Z" fill="#2b0306"/><path d="M52 43 L60 50 L68 43" fill="none" stroke="#2b0306" stroke-width="1.4"/>` + TITLE("DEATH", "#ff8a6b"),
+  fiend: FRAME("#b3202a", "url(#cgHell)") + `<circle cx="60" cy="64" r="30" fill="#ff5a1f" opacity=".16"/><circle cx="60" cy="64" r="20" fill="#ffb03a" opacity=".16"/>
+${both(`<path d="M52 80 C42 60 28 48 10 44 C15 54 14 62 11 70 C18 69 23 73 24 81 C30 78 36 81 38 90 C43 87 48 89 52 96Z" fill="#26050a" stroke="#7d0c12" stroke-width="1.2"/><path d="M52 82 C40 66 28 56 12 46 M52 88 C42 78 32 72 24 80 M52 92 C46 88 42 86 38 89" fill="none" stroke="#7d0c12" stroke-width="1"/>
+<path d="M54 56 C48 54 45 48 46 40 C49 46 54 47 58 51Z" fill="url(#cgBone)"/>
+<path d="M51 78 C44 84 38 96 36 106 L32 112 M36 106 L36 114 M36 106 L40 112" fill="none" stroke="#a3161c" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M55 116 C52 126 50 134 51 142 L46 147 M51 142 L52 148 M51 142 L56 147" fill="none" stroke="#a3161c" stroke-width="3.8" stroke-linecap="round"/>`)}
+<path d="M60 74 C50 74 48 82 50 92 C51 102 52 112 54 120 H66 C68 112 69 102 70 92 C72 82 70 74 60 74Z" fill="url(#cgSkin)" stroke="#2b0306" stroke-width="1"/>
+<path d="M54 88 h12 M54 95 h12 M55 102 h10 M60 82 V108" stroke="#4d060b" stroke-width="1.2" fill="none"/>
+<path d="M60 48 C52 48 49 54 50 62 C51 70 55 75 60 77 C65 75 69 70 70 62 C71 54 68 48 60 48Z" fill="url(#cgSkin)" stroke="#2b0306" stroke-width="1"/>
+<path d="M52.5 59 L58 62 L53 63.4Z M67.5 59 L62 62 L67 63.4Z" fill="#ffd23f"/><path d="M54 68 C58 71 62 71 66 68 C64 74 56 74 54 68Z" fill="#160204"/><path d="M55.4 68.8 l1.4 2.6 l1.4 -2 M64.6 68.8 l-1.4 2.6 l-1.4 -2" fill="none" stroke="#fff4dc" stroke-width="1"/>
+<path d="M66 118 C82 124 92 114 88 102 C86 96 94 92 97 96" fill="none" stroke="#a3161c" stroke-width="2.6" stroke-linecap="round"/><path d="M97 96 l5 -6 l1 9z" fill="#a3161c"/>
+<path d="M10 152 C24 134 34 148 44 138 C52 150 66 134 76 146 C86 134 98 142 110 152Z" fill="url(#cgFire)" opacity=".85"/>` + TITLE("DEATH", "#ff8a6b")
+};
+
+document.body.insertAdjacentHTML("beforeend", CARD_DEFS);
+const deathArt = c => ["reaper", "demon", "fiend"][c % 3];
+// kind: "back", "life", or one of the death pictures
+function card(kind, cls, onclick, label) {
+  const b = el(onclick ? "button" : "div", { class: "pcard " + (cls || ""), type: onclick ? "button" : null, onclick, "aria-label": label || (kind === "back" ? "Face-down card" : kind === "life" ? "Card of Life" : "Card of Death"), role: onclick ? null : "img" });
+  b.innerHTML = '<svg viewBox="0 0 120 180" aria-hidden="true">' + ART[kind] + "</svg>";
+  return b;
+}
+const faceOf = c => (c === LIFE ? "life" : deathArt(c));
+let escPeek = false, escSel = "", escFlash = { key: "", until: 0 };
+const ONE_ROOM = "All players of this part must be together in one room. Sit so that you can look each other in the face.";
+function renderEscape(st, s) {
+  const e = s.esc, me = escMe(), hk = G() + "/" + s.day + "/";
+  if (!me) {
+    st.append(head("Night " + s.day, "The night is not over yet", null), el("p", { class: "big beat" }, "Something is happening in the castle…"),
+      el("p", { class: "muted center" }, "A few of you have been called away. Breakfast is served as soon as they are done. You will get an alert."));
+    if (isAlive(pid)) st.append(el("button", { class: "ghost", type: "button", onclick: () => openNotes() }, "Notes"));
+    return;
+  }
+  const who = id => (id === pid ? "You" : nameOf(id)), now = Date.now();
+  st.append(head("Night " + s.day, "The Escape Room", null));
+  if (e.safe.includes(pid) && e.step !== "end" && !(e.step === "show" && lifeAt(e) === pid)) {
+    st.append(card("life", "bigcard pop"), el("div", { class: "verdict f" }, el("p", { class: "display big" }, "You are safe"), el("p", { class: "muted" }, "The Card of Life was yours. Leave the room quietly and tell nobody what you saw. Breakfast comes soon.")));
+    return;
+  }
+  if (e.step === "gather") {
+    st.append(el("div", { class: "verdict t" }, el("p", { class: "display big" }, "You must win to save your life"), el("p", null, ONE_ROOM)));
+    st.append(el("div", { class: "seats" }, ...e.seats.map(id => el("div", { class: "seat" + (bag.here[hk + id] ? "" : " empty") }, face(id, "sface"), who(id), el("small", null, bag.here[hk + id] ? "in the room" : "on the way")))));
+    if (!bag.here[hk + pid]) st.append(el("button", { class: "primary", type: "button", onclick: () => { bag.here[hk + pid] = { h: 1 }; sendOnce("here/" + hk + pid, { h: 1 }); refresh(); } }, "I am in the room"));
+    else st.append(el("p", { class: "muted center" }, "It begins when all four of you are in the room."));
+    st.append(el("p", { class: "label center" }, "It begins without waiting in"), timer(e.ends, "sm", "Now…"));
+    st.append(el("div", { class: "panel" }, el("ol", { class: "rules" },
+      el("li", null, "Everybody gets 2 cards. Among them there is only one ", el("b", null, "Card of Life"), ". All the others are Cards of Death."),
+      el("li", null, "Take turns: each of you takes ", el("b", null, "one card"), " from any other player, once."),
+      el("li", null, "Whoever holds the Card of Life at the end is ", el("b", null, "safe"), " and leaves. The others are dealt new cards."),
+      el("li", null, "The last two turn over 10 cards, one by one. Whoever finds the Card of Life is saved. The other one stays behind."),
+      el("li", null, "Read the faces. Lie with yours."))));
+    return;
+  }
+  if (e.step === "turn" || e.step === "show") {
+    const cur = e.order[e.turn], myTurn = e.step === "turn" && cur === pid, hand = e.hands[pid] || [], last = e.moves[e.moves.length - 1];
+    st.append(el("p", { class: "label center" }, "Round " + e.round + " of 3 · " + e.inn.length + " players, one Card of Life"));
+    if (e.step === "show") {
+      const L = lifeAt(e);
+      st.append(card("life", "bigcard pop", null), el("div", { class: "verdict f" }, el("p", { class: "display big" }, L === pid ? "You are safe" : nameOf(L) + " is safe"),
+        el("p", { class: "muted" }, (L === pid ? "You hold" : nameOf(L) + " holds") + " the Card of Life" + (L === pid ? " and may leave the room." : " and leaves the room. The others stay."))));
+      return;
+    }
+    st.append(el("div", { class: "verdict" + (myTurn ? " t" : "") }, el("p", { class: "display big" }, myTurn ? "Your turn" : nameOf(cur) + "'s turn"),
+      el("p", { class: "muted" }, myTurn ? "Look at their faces. Choose one card from another player." : nameOf(cur) + " chooses a card from one of you. Keep a straight face.")), timer(e.ends, "sm", "Time's up"));
+    // what just happened to my own cards, shown only here
+    if (last && (last.by === pid || last.from === pid)) {
+      const fk = hk + e.round + ":" + e.moves.length;
+      if (escFlash.key !== fk) escFlash = { key: fk, until: now + 6000 };
+      if (now < escFlash.until) st.append(el("div", { class: "taken" }, card(faceOf(last.c), "pop"), el("p", null, last.by === pid ? "You took " + (last.c === LIFE ? "the Card of Life!" : "a Card of Death.") : nameOf(last.by) + " took your " + (last.c === LIFE ? "Card of Life!" : "Card of Death."), el("br"), el("span", { class: "muted" }, "Only you see this."))));
+    }
+    for (const id of e.inn.filter(x => x !== pid)) {
+      const cards = (e.hands[id] || []).map((c, i) => { const k = e.round + ":" + e.turn + ":" + id + ":" + i; return card("back", escSel === k && myTurn ? "sel" : "", myTurn ? () => { escSel = k; render(); } : null, "Card " + (i + 1) + " of " + nameOf(id)); });
+      st.append(el("div", { class: "opp" }, el("div", { class: "who" }, face(id, "vface"), el("b", null, nameOf(id)), id === cur ? el("small", null, "choosing…") : null), el("div", { class: "hand" }, ...(cards.length ? cards : [el("span", { class: "muted" }, "no cards left")]))));
+      const [r, t, w, i] = escSel.split(":");
+      if (myTurn && w === id && +r === e.round && +t === e.turn && (e.hands[id] || [])[i] != null) st.append(el("button", { class: "primary", type: "button", onclick: () => { escSel = ""; escTake(pid, id, Number(i)); } }, "Take this card from " + nameOf(id)));
+    }
+    st.append(el("div", { class: "opp mine" }, el("div", { class: "who" }, face(pid, "vface"), el("b", null, "Your cards")), el("div", { class: "hand" }, ...hand.map(c => card(escPeek ? faceOf(c) : "back", "", () => { escPeek = !escPeek; render(); }, escPeek ? null : "Your card, tap to look")), hand.length ? null : el("span", { class: "muted" }, "no cards left"))));
+    if (hand.length) st.append(el("button", { class: "small ghost", type: "button", onclick: () => { escPeek = !escPeek; render(); } }, escPeek ? "Hide my cards" : "Look at my cards"));
+    if (e.moves.length) st.append(el("ul", { class: "journal" }, ...e.moves.map(m => el("li", null, who(m.by) + " took a card from " + (m.from === pid ? "you" : nameOf(m.from))))));
+    st.append(el("p", { class: "muted center", style: "font-size:.85rem" }, ONE_ROOM));
+    return;
+  }
+  const other = e.inn.find(id => id !== pid);
+  if (e.step === "order") {
+    const mineC = (bag.ord[hk + pid] || {}).c;
+    st.append(el("div", { class: "verdict t" }, el("p", { class: "display big" }, "Two of you are left"), el("p", null, "10 cards lie on the table. One is the Card of Life. You turn them over in turns: whoever finds it is saved.")));
+    st.append(el("p", { class: "label center" }, "Who goes first?"), timer(e.ends, "sm", "Chance decides…"));
+    st.append(el("button", { class: "primary", type: "button", onclick: () => escOrder(pid) }, "I give the first turn"),
+      el("button", { class: mineC === "rand" ? "on" : "", type: "button", onclick: () => { bag.ord[hk + pid] = { c: "rand" }; sendOnce("ord/" + hk + pid, { c: "rand" }); refresh(); } }, "Random generated"));
+    st.append(el("p", { class: "muted center" }, mineC ? "You chose chance. Waiting for " + nameOf(other) + "…" : "The first one to give the turn away plays second. If nobody does, chance decides."));
+    return;
+  }
+  // the last table: 10 cards
+  const cur = e.step === "end" ? null : e.order[e.turn % 2], myTurn = cur === pid;
+  if (e.step === "end") st.append(e.winner === pid ? el("div", { class: "verdict f" }, el("p", { class: "display big" }, "You are saved"), el("p", { class: "muted" }, "You found the Card of Life. What happens to " + nameOf(e.loser) + " will be known at breakfast."))
+    : e.loser === pid ? el("div", { class: "verdict t" }, el("p", { class: "display big" }, nameOf(e.winner) + " found Life"), el("p", { class: "muted" }, "The night decides about you. Breakfast is being served."))
+      : el("p", { class: "muted center" }, "It is decided."));
+  else {
+    st.append(el("div", { class: "verdict" + (myTurn ? " t" : "") }, el("p", { class: "display big" }, myTurn ? "Your turn" : nameOf(cur) + "'s turn"), el("p", { class: "muted" }, myTurn ? "Choose a card and turn it over." : "Watch " + nameOf(cur) + "'s face.")), timer(e.ends, "sm", "Time's up"));
+    if (e.turn === 0) st.append(el("p", { class: "muted center" }, e.gave ? (e.gave === pid ? "You gave" : nameOf(e.gave) + " gave") + " the first turn away." : "Chance chose who goes first."));
+  }
+  const tbl = el("div", { class: "table10" });
+  for (let i = 0; i < 10; i++) {
+    const d = e.drawn.find(x => x.i === i), k = "d" + e.turn + ":" + i;
+    tbl.append(d ? card(i === e.life ? "life" : deathArt(i), i === (e.drawn[e.drawn.length - 1] || {}).i ? "pop" : "out10") : card("back", escSel === k && myTurn ? "sel" : "", myTurn ? () => { escSel = k; render(); } : null, "Card " + (i + 1)));
+  }
+  st.append(tbl);
+  const sel = escSel.startsWith("d" + e.turn + ":") ? Number(escSel.split(":")[1]) : -1;
+  if (myTurn && sel >= 0) st.append(el("button", { class: "primary", type: "button", onclick: () => { escSel = ""; escDraw(pid, sel); } }, "Turn this card over"));
 }
 
 function renderJournal() {
@@ -2037,19 +2918,19 @@ function renderJournal() {
   const ul = $("journal"); ul.replaceChildren();
   for (const l of show.slice().reverse()) {
     if (l.kind === "banish" && !l.who) {
-      ul.append(el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Round table"), el("span", { class: "what" }, "Nobody voted, so nobody was banished")));
+      ul.append(el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Round table"), el("span", { class: "what" }, (l.rounds || []).length ? "The Ring took away the votes, so nobody was banished" : "Nobody voted, so nobody was banished")));
     } else if (l.kind === "banish") {
-      const r = roleOf(l.who);
-      const li = el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Banished"),
+      const r = l.saved ? null : roleOf(l.who);
+      const li = el("li", null, el("span", { class: "label" }, "Day " + l.day + (l.saved ? " · Banished, then brought back by the Necklace" : " · Banished")),
         el("span", { class: "what" }, nameOf(l.who), " ", r ? el("span", { class: r === "traitor" ? "tag-t" : "tag-f" }, (r === "traitor" ? "Traitor" : "Faithful") + (hostSet(l.who) ? " (set by host)" : "")) : null));
-      for (const rd of l.rounds || []) li.append(el("span", { class: "votes" }, (rd.round > 1 ? "Revote: " : "Vote: ") + Object.entries(rd.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t)).join(", ")));
+      for (const rd of l.rounds || []) li.append(el("span", { class: "votes" }, (rd.round > 1 ? "Revote: " : "Vote: ") + Object.entries(rd.votes).map(([v, t]) => nameOf(v) + " → " + nameOf(t) + (rd.dag && rd.dag[v] ? " 🗡️×2" : "")).join(", ") + (rd.ring ? " · " + nameOf(rd.ring.who) + " used the Ring (−" + rd.ring.n + ")" : "")));
       if (l.fate) li.append(el("span", { class: "votes" }, "Fate broke the tie."));
       ul.append(li);
     } else if (l.kind === "mission") {
-      const M = MISSIONS[l.i] || ["Mission"];
+      const M = missionOf(l.i), it = items().find(x => x.id === l.prize);
       ul.append(el("li", null, el("span", { class: "label" }, "Day " + l.day + " · Mission"),
         el("span", { class: "what" }, M[0], " ", el("span", { class: l.gain ? "tag-f" : "tag-t" }, l.gain ? "+" + potText(l.gain) : "failed")),
-        el("span", { class: "votes" }, "Team: " + l.team.map(nameOf).join(", ") + " · " + (l.won ? "challenge won" : "challenge lost") + " · " + l.k + " sabotage" + (l.k === 1 ? "" : "s") + (l.shield && state.phase === "over" ? " · shield: " + nameOf(l.shield) : ""))));
+        el("span", { class: "votes" }, (l.all ? "Everybody played" : "Team: " + l.team.map(nameOf).join(", ")) + " · " + (l.won ? "challenge won" : "challenge lost") + " · " + l.k + " sabotage" + (l.k === 1 ? "" : "s") + (it && (it.vis === "all" || state.phase === "over") ? " · " + nameOf(it.h) + " got " + ITEM[it.k].n : ""))));
     } else {
       ul.append(el("li", null, el("span", { class: "label" }, "Night " + l.day + " · Murder"),
         el("span", { class: "what" }, l.who ? nameOf(l.who) : "Nobody", " ", l.who ? el("span", { class: "tag-f" }, "Faithful") : null)));
@@ -2061,16 +2942,7 @@ function chatList() {
   const pre = G() + "/";
   return Object.keys(chatDec).filter(k => k.startsWith(pre)).map(k => chatDec[k]).sort((a, b) => a.ts - b.ts);
 }
-function chatNode(msgs, ul) {
-  ul = ul || el("ul", { class: "chat" });
-  ul.replaceChildren();
-  if (!msgs.length) ul.append(el("li", { class: "empty" }, "No messages yet."));
-  for (const m of msgs) ul.append(el("li", { class: m.from === pid ? "me" : "" },
-    el("span", { class: "from" }, m.from === pid ? "You" : nameOf(m.from)),
-    el("span", null, m.text),
-    el("span", { class: "when" }, new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }))));
-  return ul;
-}
+const chatNode = msgs => msgList(msgs, el("ul", { class: "chat" }), false);
 
 function renderLetter() {
   const box = $("letter");
@@ -2092,7 +2964,7 @@ function renderLetter() {
     else if (killed && !store.get("letter:" + room + ":" + G())) paper = el("div", { class: "paper" },
       el("div", { class: "seal" }), el("h2", null, "By order of the Traitors"),
       el("p", null, "Dear " + nameOf(pid) + ","),
-      el("p", null, "By order of the Traitors, you have been murdered in the night."),
+      el("p", null, (state.esc && state.esc.loser === pid && state.esc.step === "done" ? "The Card of Death was yours. " : "") + "By order of the Traitors, you have been murdered in the night."),
       el("p", null, "You are eliminated from the game. You may still watch, but you can no longer vote or speak at the round table. Take the castle's secrets with you."),
       el("p", { class: "sign" }, "— The Traitors"),
       el("button", { class: "primary", type: "button", onclick: () => { store.set("letter:" + room + ":" + G(), "1"); render(); } }, "I understand"));
@@ -2104,12 +2976,14 @@ function renderLetter() {
 let alertMsg = "";
 function renderAlerts() {
   const a = $("alerts");
-  $("bellBtn").textContent = pushState === "on" ? "Alerts on" : "Alerts";
+  $("bellBtn").textContent = pushState === "on" ? "🔔" : "🔕";
+  $("bellBtn").setAttribute("aria-label", pushState === "on" ? "Alerts are on" : "Alerts are off");
   a.hidden = !alertsOpen;
   if (!alertsOpen) return;
   a.replaceChildren();
   const iosHome = isIOS && !standalone;
   a.append(el("p", { class: "label" }, "Alerts when the game is closed"));
+  if (APP) pushState = appAlerts();
   if (pushState === "on") {
     a.append(el("p", { class: "display", style: "color:var(--faithful);margin:0" }, "Alerts are on"),
       el("p", null, "This phone gets an alert when night falls, voting opens, someone is murdered or a letter arrives, even when the game is closed."),
@@ -2121,53 +2995,74 @@ function renderAlerts() {
       el("ol", { class: "rules" },
         el("li", null, "Tap ", el("b", null, "Share"), " at the bottom of Safari."),
         el("li", null, "Tap ", el("b", null, "Add to Home Screen"), ", then Add."),
-        el("li", null, "Open ", el("b", null, "Traitors"), " from your home screen and join the room there."),
-        el("li", null, "Tap ", el("b", null, "Alerts"), ", then ", el("b", null, "Turn on alerts"), ".")),
+        el("li", null, "Open ", el("b", null, "Traitors"), " from your home screen and join the server there."),
+        el("li", null, "Tap ", el("b", null, "🔕"), ", then ", el("b", null, "Turn on alerts"), ".")),
       el("p", { class: "muted", style: "font-size:.88rem" }, "The home-screen game is a separate copy, so you join again there. Do it before the game starts: if you have already joined here, the host can remove this copy of you from the lobby."));
   } else {
-    a.append(el("p", null, "Get an alert when night falls, voting opens, someone is murdered or a letter arrives, even when the game is closed. No app to download."),
+    a.append(el("p", null, "Get an alert when night falls, voting opens, someone is murdered or a letter arrives, even when the game is closed."),
       el("button", { class: "primary", type: "button", onclick: enablePush }, "Turn on alerts"),
-      el("p", { class: "muted", style: "font-size:.88rem" }, "Your phone will ask to allow notifications. Tap Allow."));
+      el("p", { class: "muted", style: "font-size:.88rem" }, APP ? "Your phone will ask to allow notifications, and to let the game run in the background. Allow both." : "Your phone will ask to allow notifications. Tap Allow."));
   }
   if (state && state.gid && state.phase !== "lobby") a.append(el("p", { class: "muted", style: "font-size:.88rem" },
     state.phase === "over" ? "This game is over, so this phone no longer shows its alerts." : "Done with this game? ",
     state.phase === "over" ? null : el("button", { class: "small ghost", type: "button", onclick: async () => { await muteGame(room, state.gid); alertMsg = "Alerts from this game are off on this phone. The next game turns them on again."; render(); } }, "Stop alerts from this game")));
   if (alertMsg) a.append(el("p", { class: "when-line" }, alertMsg));
-  a.append(el("details", null, el("summary", { class: "muted", style: "cursor:pointer" }, "Or use the ntfy app instead"),
+  if (!APP) a.append(el("details", null, el("summary", { class: "muted", style: "cursor:pointer" }, "Or use the ntfy app instead"),
     el("ol", { class: "rules" },
       el("li", null, "Install the free app ", el("b", null, "ntfy"), " from the App Store or Google Play."),
       el("li", null, "In ntfy, tap + and subscribe to this topic: ", el("code", null, myTopic))),
-    el("button", { class: "small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(myTopic); } catch {} alertMsg = "Topic copied."; render(); } }, "Copy topic")),
-    el("p", { class: "muted", style: "font-size:.88rem" }, "Alerts never say who the Traitors are."),
+    el("button", { class: "small", type: "button", onclick: async () => { await copyText(myTopic); alertMsg = "Topic copied."; render(); } }, "Copy topic")));
+  a.append(el("p", { class: "muted", style: "font-size:.88rem" }, "Alerts never say who the Traitors are."),
     el("button", { class: "small ghost", type: "button", onclick: () => { alertsOpen = false; render(); } }, "Close"));
 }
 let sheetMode = "role";
 function openSheet(mode) {
-  sheetMode = mode === "private" ? "private" : "role";
+  sheetMode = mode === "look" ? "look" : "role";
   sheetOpen = true;
-  if (state && state.gid && inRoster(pid)) sendOnce("seen/" + state.gid + "/" + pid, { s: 1 });
-  try { $("notes").value = store.get("notes:" + room + ":" + G()) || ""; } catch {}
+  if (state && state.gid && inRoster(pid) && sheetMode === "role") sendOnce("seen/" + state.gid + "/" + pid, { s: 1 });
+  // the 2 minutes to show a secret item start when its finder first sees it
+  for (const it of items()) if (it.h === pid && it.vis === "holder" && !store.get(lookKey(it))) store.set(lookKey(it), String(Date.now()));
   render();
-  const c = $("chat"); c.scrollTop = c.scrollHeight;
+}
+let showSel = "";
+function itemCard(it) {
+  const I = ITEM[it.k], own = it.h === pid, to = shownTo(it), box = el("div", { class: "verdict itemcard" }, el("p", { class: "itemico" }, I.i),
+    el("p", { class: "display big" }, own ? "You have " + I.n : nameOf(it.h) + " has " + I.n), el("p", { class: "muted" }, own ? I.d : I.n[0].toUpperCase() + I.n.slice(1) + ": " + I.d.replace("against you", "against its holder").replace("your vote counts", "its holder's vote counts").replace("protects you", "protects its holder").replace("come for you", "come for them")));
+  if (own) box.append(el("p", { class: "label" }, it.vis === "all" ? "Everybody knows" : it.vis === "some" ? "Known to: you, " + it.to.map(nameOf).join(", ") : to ? "Known to: you, " + nameOf(to) : "Only you know"));
+  else if (it.vis !== "all") box.append(el("p", { class: "label" }, shownTo(it) === pid ? nameOf(it.h) + " chose to show this only to you" : "Only a few of you know"));
+  if (canShow(it)) {
+    const u = showUntil(it);
+    box.append(el("p", null, "Do you want to show it to one player? Only that player will know."), u < Infinity ? timer(u, "sm", "Too late") : "");
+    const g = el("div", { class: "quick" });
+    for (const id of state.alive) if (id !== pid) g.append(el("button", { type: "button", class: showSel === id ? "on" : "", onclick: () => { showSel = id; render(); } }, nameOf(id)));
+    box.append(g, el("div", { class: "row" }, el("button", { class: "primary grow", type: "button", disabled: showSel && isAlive(showSel) ? false : "", onclick: () => { const id = showSel; showSel = ""; showItem(it, id); } }, showSel ? "Show it to " + nameOf(showSel) : "Choose a name"),
+      it.k === "necklace" ? null : el("button", { class: "ghost", type: "button", onclick: () => { store.set(lookKey(it) + ":no", "1"); render(); } }, "Keep it secret")));
+  }
+  return box;
 }
 function renderSheet() {
   const show = sheetOpen && state && state.phase !== "lobby" && inRoster(pid);
   $("sheet").hidden = !show;
   if (!show) return;
-  const card = $("roleCard"); card.replaceChildren();
-  const tr = isTraitor(), priv = sheetMode === "private";
-  // the private page shows only the chat or the notes, never the role
-  card.hidden = priv;
-  $("sheetTitle").textContent = priv ? "Notes" : "Only for your eyes";
-  $("chatLabel").textContent = priv ? "Chat" : "Traitors' chat";
-  $("moveWrap").hidden = priv;
+  const cardBox = $("roleCard"), look = sheetMode === "look", tr = isTraitor(); cardBox.replaceChildren();
+  $("sheetTitle").textContent = look ? "Look in secret" : "Only for your eyes";
+  $("moveWrap").hidden = look;
+  $("matesWrap").hidden = true;
+  const known = items().filter(it => live(it) && knows(it) && isAlive(pid)), ib = $("itemsWrap"); ib.replaceChildren();
+  if (look) {
+    const it = items().find(x => state.mission && x.id === state.mission.prize);
+    ib.append(it && knows(it) && live(it) ? itemCard(it) : el("div", { class: "verdict itemcard" }, el("p", { class: "itemico" }, "🕯"), el("p", { class: "display big" }, "You found nothing"), el("p", { class: "muted" }, "Somebody else found something. Keep a straight face and let nobody see that your hands are empty.")));
+    ib.hidden = false; cardBox.hidden = true;
+    return;
+  }
+  cardBox.hidden = false;
   if (!myRole) {
-    card.append(el("div", { class: "rolecard" },
+    cardBox.append(el("div", { class: "rolecard" },
       el("p", { class: "label" }, "Your role"),
       el("p", { class: "muted" }, roleErr ? "This phone can't open your role. Roles are locked to the phone you joined with. Use that phone, or ask the host to start a new game." : "Your role is on its way…")));
   } else {
     const out = !isAlive(pid);
-    card.append(el("div", { class: "rolecard " + (tr ? "t" : "f") },
+    cardBox.append(el("div", { class: "rolecard " + (tr ? "t" : "f") },
       el("p", { class: "label" }, "You are"),
       el("p", { class: "display" }, tr ? "Traitor" : "Faithful"),
       el("p", { class: "muted" }, out ? (state.log.some(l => l.kind === "murder" && l.who === pid) ? "By order of the Traitors you were murdered and are out of the game. Keep your lips sealed." : "You are out of the game. Keep your lips sealed.")
@@ -2176,43 +3071,159 @@ function renderSheet() {
         : myOffer && store.get("ans:" + room + ":" + myOffer.key) === "yes" ? "You said yes to the Traitors. Waiting for them to welcome you…"
         : "Find the Traitors. Watch who lies, who hesitates, who votes together.")));
   }
-  const mw = $("matesWrap");
-  mw.hidden = !tr || priv; mw.replaceChildren();
   if (tr) {
-    const others = myRole.mates.filter(m => m !== pid);
-    mw.append(el("span", { class: "label" }, "Your fellow Traitors"));
+    const mw = $("matesWrap"), others = myRole.mates.filter(m => m !== pid);
+    mw.hidden = false; mw.replaceChildren(el("span", { class: "label" }, "Your fellow Traitors"));
     if (!unlocked()) mw.append(el("p", { class: "muted" }, "You will meet your fellow Traitors on the first night."));
-    else if (!others.length) mw.append(el("p", { class: "muted" }, "You are the only Traitor."));
-    else mw.append(el("div", { class: "chips", style: "justify-content:flex-start" }, ...others.map(m => el("span", { class: "chip" }, nameOf(m) + (isAlive(m) ? "" : " (out)")))));
+    else {
+      if (!others.length) mw.append(el("p", { class: "muted" }, "You are the only Traitor."));
+      else mw.append(el("div", { class: "chips", style: "justify-content:flex-start" }, ...others.map(m => el("span", { class: "chip" }, nameOf(m) + (isAlive(m) ? "" : " (out)")))));
+      mw.append(el("p", { class: "muted", style: "font-size:.88rem" }, "Your chat with them is the page called Notes inside Notes. It looks the same on everybody's phone."));
+    }
   }
-  $("chatWrap").hidden = !(tr && unlocked());
-  const qw = $("quickWrap"), night = tr && state.phase === "night" && isAlive(pid);
-  qw.hidden = !night; qw.replaceChildren();
-  if (night) {
-    const mine = pickOf(pid);
-    qw.append(el("p", { class: "label" }, "Quick pick: tap a name to choose them and tell the others"),
-      el("div", { class: "quick" }, ...victims().map(id => el("button", { type: "button", class: mine === id ? "on" : "", "data-quick": nameOf(id),
-        onclick: () => confirmVictim(id, true) }, nameOf(id)))),
-      pickStatus());
+  ib.hidden = !known.length;
+  if (known.length) ib.append(el("span", { class: "label" }, "Items you know about"), ...known.map(itemCard));
+}
+
+/* ---------- notes page ---------- */
+function openNotes(th) {
+  notesOpen = true; tapped = "";
+  if (th) thread = th;
+  render();
+  const c = $("nChat"); c.scrollTop = c.scrollHeight;
+}
+function msgList(msgs, ul, canTap) {
+  ul.replaceChildren();
+  if (!msgs.length) ul.append(el("li", { class: "empty" }, "Nothing here yet."));
+  for (const m of msgs) ul.append(el("li", { class: m.from === pid ? "me" : "", onclick: canTap && m.from === pid ? () => { tapped = tapped === m.k ? "" : m.k; render(); } : null },
+    el("span", { class: "from" }, m.from === pid ? "You" : nameOf(m.from)), el("span", null, m.text),
+    el("span", { class: "when" }, (m.lock ? "🔒 " : "") + new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })),
+    tapped === m.k && canTap ? el("button", { class: "small ghost", type: "button", onclick: e => { e.stopPropagation(); tapped = ""; deleteTalk(m); } }, "Delete") : null));
+  return ul;
+}
+// The Traitors' tools and the Faithful's own guesses use the same boxes, words and places on purpose.
+function quickBox() {
+  const box = $("nQuick"), night = state.phase === "night" && isAlive(pid) && thread === "notes"; box.replaceChildren();
+  box.hidden = !night;
+  if (!night) return;
+  const tr = sharedNotes(), sk = "sus:" + room + ":" + G() + ":" + state.day, hid = tr && hidNight(), mk = hid ? marksOf(pid).map(x => x.t) : [];
+  const chosen = id => (hid ? mk.includes(id) : tr ? pickOf(pid) === id : store.get(sk) === id);
+  const pick = id => (hid ? toggleMark(id) : tr ? confirmVictim(id, true) : (store.set(sk, id), render()));
+  box.append(el("p", { class: "label" }, "Quick pick"),
+    el("div", { class: "quick" }, ...(tr && !hid ? victims() : state.alive.filter(x => x !== pid)).map(id => el("button", { type: "button", class: chosen(id) ? "on" : "", "data-quick": nameOf(id), onclick: () => pick(id) }, nameOf(id)))));
+  const said = tr ? aliveMates().map(m => (m === pid ? "You" : nameOf(m)) + ": " + (hid ? marksOf(m).map(x => nameOf(x.t)).join(", ") || "…" : pickOf(m) ? nameOf(pickOf(m)) : "…")) : ["You: " + (store.get(sk) ? nameOf(store.get(sk)) : "…")];
+  box.append(el("p", { class: "muted", style: "font-size:.88rem" }, said.join(" · ")));
+}
+function renderNotes() {
+  const show = notesOpen && state && state.phase !== "lobby" && inRoster(pid);
+  $("notesSheet").hidden = !show;
+  if (!show) return;
+  if (!threadIds().includes(thread)) thread = "all";
+  const strip = $("nThreads"), keep = strip.scrollLeft; strip.replaceChildren();
+  const tab = (id, pic, name, n) => strip.append(el("button", { type: "button", class: "thread" + (thread === id ? " cur" : "") + (inRoster(id) && !isAlive(id) ? " gone" : ""), "data-th": id === "all" || id === "notes" ? id : name,
+    onclick: () => { thread = id; tapped = ""; render(); const c = $("nChat"); c.scrollTop = c.scrollHeight; } }, pic, el("span", null, name), n ? el("i", { class: "badge" }, String(n)) : null));
+  tab("all", el("span", { class: "tpic" }, "👥"), "Everybody", thread === "all" ? 0 : unread("all"));
+  // no counter here: only a Traitor could ever have one
+  tab("notes", el("span", { class: "tpic" }, "✎"), "Notes", 0);
+  for (const id of threadIds().slice(2).sort((a, b) => isAlive(b) - isAlive(a))) tab(id, face(id, "tpic"), nameOf(id), thread === id ? 0 : unread(id));
+  strip.scrollLeft = keep;
+  $("nTitle").textContent = thread === "all" ? "Everybody" : thread === "notes" ? "Notes" : nameOf(thread);
+  $("nSub").textContent = thread === "all" ? "Everybody in the game reads this." : thread === "notes" ? "Write down what you notice." : "Only you and " + nameOf(thread) + " can read this.";
+  quickBox();
+  const pw = $("nPhrases"), can = thread === "notes" || (isAlive(pid) && isAlive(thread === "all" ? pid : thread)) || state.phase === "over"; pw.replaceChildren();
+  if (can && isAlive(pid) && state.phase !== "over") {
+    const others = state.alive.filter(x => x !== pid && !(sharedNotes() && thread === "notes" && myRole.mates.includes(x)));
+    const base = thread === "all" ? ["Who do you suspect?", "Where do we meet?", "I am Faithful", "Think before you vote"] : thread === "notes" ? ["I agree", "Too quiet", "Not them", "Vote with the group", "Who suspects us?"] : ["Who do you suspect?", "I trust you", "Let's vote together", "Let's talk"];
+    pw.append(...base.concat(thread === "notes" ? others.map(id => "Let's vote out " + nameOf(id)) : []).map(t => el("button", { type: "button", onclick: () => sendTalk(thread, t) }, t)));
   }
-  const pw = $("phraseWrap"); pw.replaceChildren();
-  if (tr && unlocked() && isAlive(pid) && state.phase !== "over") {
-    const say = t => el("button", { type: "button", onclick: () => sendChat(t) }, t);
-    const night = state.phase === "night";
-    const base = night ? ["I agree", "Not them", "Let's pick someone quiet", "Who suspects us?"]
-      : ["I agree", "Act normal", "Who suspects us?", "Don't vote for each other", "Vote with the group", "Talk tonight"];
-    pw.append(el("p", { class: "label", style: "width:100%;margin:0" }, "Tap to send"), ...base.map(say));
-    if (!night && state.phase !== "reveal") for (const id of state.alive) if (!myRole.mates.includes(id)) pw.append(say("Let's vote out " + nameOf(id)));
+  const c = $("nChat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+  msgList(threadMsgs(thread), c, true);
+  if (atEnd) c.scrollTop = c.scrollHeight;
+  // the lock is on every phone, so it says nothing about its owner; only for a Traitor it changes who can read
+  $("nLock").hidden = thread !== "notes"; $("nLock").textContent = noteLock ? "🔒" : "🔓"; $("nLock").setAttribute("aria-label", noteLock ? "Locked: only you read what you write" : "Tap to write only for yourself");
+  $("nInput").disabled = $("nSend").disabled = !can;
+  $("nInput").placeholder = can ? "Write a message" : isAlive(pid) ? nameOf(thread) + " is out of the game" : "You are out. You can read but not write.";
+  if (!document.hidden) markRead(thread);
+}
+
+/* ---------- the admin's game network ---------- */
+// lists every server that uses this game: code, players, how far it is. It never reads roles, notes or chats.
+let net = null, netTimer = 0;
+const servers = new Map();
+function openNet() {
+  if (!ownerKey) return;
+  $("netSheet").hidden = false;
+  if (!net) {
+    net = mqtt.connect(BROKER, { clientId: "tn_net_" + rid(8), clean: true, reconnectPeriod: 3000, connectTimeout: 12000, keepalive: 30 });
+    net.on("connect", () => net.subscribe([NET + "+/state", NET + "+/p/+", NET + "_net/config"], { qos: 1 }, () => drawNet()));
+    net.on("message", (topic, payload) => {
+      const [code, type, id] = topic.slice(NET.length).split("/");
+      let d = null; if (payload && payload.length) { try { d = JSON.parse(payload.toString()); } catch { return; } }
+      if (code === "_net") return setNetCfg(d).then(drawNet);
+      if (cleanRoom(code) !== code) return;
+      const v = servers.get(code) || { state: null, players: new Map() }; servers.set(code, v);
+      if (type === "state") v.state = d; else if (d && !d.adm) v.players.set(id, d); else v.players.delete(id);
+      drawNet();
+    });
   }
-  if (tr && unlocked()) {
-    const c = $("chat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 40;
-    chatNode(chatList(), c);
-    if (atEnd) c.scrollTop = c.scrollHeight;
-    $("chatInput").disabled = !isAlive(pid) || state.phase === "over";
-    $("chatSend").disabled = !isAlive(pid) || state.phase === "over";
-    if (!isAlive(pid)) $("chatInput").placeholder = "You are out. You can read but not write.";
+  drawNet();
+}
+function closeNet() {
+  $("netSheet").hidden = true;
+  if (net) { net.end(true); net = null; } servers.clear();
+  if (params.get("net")) { try { history.replaceState(null, "", location.pathname + "?home=1" + brokerQ()); } catch {} }
+  render();
+}
+async function setNet(open) {
+  if (!ownerKey || !net || open === netOpen) return;
+  if (!open && !await ask("Only you can host from now on? Games on other people's servers wait until you join or take control of them.", "Only me")) return;
+  const ts = Date.now(), sig = b64(await subtle.sign(ECDSA_SIGN, ownerKey, enc8.encode("traitorsnight-net:" + open + ":" + ts)));
+  net.publish(NET + "_net/config", JSON.stringify({ open, ts, sig }), { qos: 1, retain: true });
+}
+const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return !t ? "a while ago" : m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.floor(m / 60) + " h ago" : Math.floor(m / 1440) + " days ago"; };
+const PHASE_NAME = { lobby: "In the lobby", reveal: "Reading roles", mission: "Mission", mresult: "Mission result", talk: "Round table", vote: "Voting", ring: "Votes are in", banished: "Banishment", night: "Night", escape: "Late night", morning: "Breakfast", over: "Finished" };
+function drawNet() { if (!netTimer) netTimer = setTimeout(() => { netTimer = 0; renderNet(); }, 250); }
+function renderNet() {
+  if (!net) return;
+  for (const b of $("netSeg").children) b.setAttribute("aria-pressed", String((b.dataset.o === "1") === netOpen));
+  const last = v => Number(v.state.at || v.state.phaseAt) || 0;
+  const list = [...servers.entries()].filter(([, v]) => v.state && v.state.phase).sort((a, b) => last(b[1]) - last(a[1]));
+  const live = list.filter(([, v]) => v.state.phase !== "over" && Date.now() - last(v) < 864e5 * 2).length;
+  $("netInfo").textContent = !net.connected ? "Connecting to the network…" : list.length ? list.length + (list.length === 1 ? " server, " : " servers, ") + live + " active." : "No servers yet.";
+  const box = $("netList"); box.replaceChildren();
+  for (const [code, v] of list.slice(0, 100)) {
+    const s = v.state, inGame = s.phase !== "lobby", names = inGame && Array.isArray(s.roster) ? s.roster.map(r => clip(r.name, 16)) : [...v.players.values()].map(p => clip(p.name, 16));
+    const maker = s.owned !== false ? "you" : clip((v.players.get(s.host) || (s.roster || []).find(r => r.id === s.host) || {}).name, 16) || "a player who left", mineToo = !!store.get("in:" + code);
+    box.append(el("div", { class: "srv", "data-code": code },
+      el("div", { class: "bar" }, el("span", { class: "code" }, code), el("span", { class: "muted" }, ago(last(v)))),
+      el("div", null, el("b", null, (PHASE_NAME[s.phase] || "Playing") + (inGame && s.phase !== "over" && s.day ? " · day " + s.day : "")), " · " + names.length + (names.length === 1 ? " player" : " players") + (inGame && s.phase !== "over" ? ", " + (s.alive || []).length + " still in" : "")),
+      el("div", { class: "names1" }, "Made by " + maker + (names.length ? " · " + names.join(", ") : "")),
+      el("div", { class: "row" },
+        el("button", { class: "small primary", type: "button", onclick: () => go("?room=" + code + (mineToo ? "" : "&adm=1") + brokerQ()) }, mineToo ? "Open (you play here)" : "Open"),
+        el("button", { class: "small ghost", type: "button", onclick: () => closeServer(code) }, "Close server"))));
   }
-  $("notesWrap").hidden = !(myRole && !tr);
+  if (list.length > 100) box.append(el("p", { class: "muted" }, "Showing the 100 latest."));
+}
+// wipes everything a server stored and leaves a signed note, so phones that still have it open leave too
+async function closeServer(code) {
+  if (!await ask("Close server " + code + "? Its game ends for everybody and can't be brought back.", "Close server")) return;
+  const root = NET + code + "/", topics = new Set(), grab = t => { if (t.startsWith(root) && t !== root + "closed") topics.add(t); };
+  const ts = Date.now(), sig = b64(await subtle.sign(ECDSA_SIGN, ownerKey, enc8.encode("traitorsnight-close:" + code + ":" + ts)));
+  net.publish(root + "closed", JSON.stringify({ ts, sig }), { qos: 1, retain: true });
+  net.on("message", grab);
+  net.subscribe(root + "#", { qos: 1 }, () => setTimeout(() => {
+    net.removeListener("message", grab);
+    net.unsubscribe(root + "#");
+    for (const t of topics) net.publish(t, "", { qos: 1, retain: true });
+    store.del("in:" + code); store.del("state:" + code); servers.delete(code); drawNet();
+  }, 2500));
+}
+
+/* ---------- a question on the page ---------- */
+let askDone = null;
+function ask(text, yes) {
+  $("askText").textContent = text; $("askYes").textContent = yes || "Yes"; $("askBox").hidden = false;
+  return new Promise(r => { if (askDone) askDone(false); askDone = v => { askDone = null; $("askBox").hidden = true; r(v); }; });
 }
 
 /* ---------- cleanup of old test bots ---------- */
@@ -2342,11 +3353,11 @@ function installSteps() {
       li("Tap the ", b("Share"), " button ", el("span", { class: "shareico", "aria-hidden": "true" }, "⬆︎"), " in Safari (at the bottom, or at the top on iPad). On newer iPhones tap ", b("⋯"), " first, then ", b("Share"), "."),
       li("Scroll down and tap ", b("Add to Home Screen"), ". If you don't see it, tap ", b("More"), " or ", b("Edit Actions"), " to find it."),
       li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
-    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your room again there (or use your move link from My role). Then tap Alerts to turn on notifications.")];
+    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your server again there (or use your move link from My role). Then tap 🔕 to turn on notifications.")];
   if (/SamsungBrowser/i.test(navigator.userAgent)) return [el("p", null, "In Samsung Internet:"), el("ol", { class: "rules" },
     li("Tap the ", b("≡"), " menu (three lines) at the bottom right."), li("Tap ", b("Add page to"), ", then ", b("Home screen"), ". (If you see ", b("Install"), " or a ", b("⬇"), " icon in the address bar, you can tap that instead.)"),
     li("Tap ", b("Add"), ". Open ", b("Traitors"), " from your home screen and join from there.")),
-    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your room again there (or use your move link from My role). Then tap Alerts to turn on notifications.")];
+    el("p", { class: "muted" }, "The home-screen app has its own memory, so join your server again there (or use your move link from My role). Then tap 🔕 to turn on notifications.")];
   return [el("p", null, "In Chrome:"), el("ol", { class: "rules" }, li("Tap the ", b("⋮"), " menu at the top right."), li("Tap ", b("Install app"), " or ", b("Add to Home screen"), "."), li("Tap ", b("Install"), ". Open Traitors from your home screen."))];
 }
 $("installBtn").addEventListener("click", async () => {
@@ -2356,8 +3367,8 @@ $("installBtn").addEventListener("click", async () => {
 $("installBtn2").hidden = standalone;
 $("installBtn2").addEventListener("click", () => $("installBtn").click());
 $("igClose").addEventListener("click", () => { $("installGuide").hidden = true; });
-if (navigator.share) $("shareBtn").hidden = false;
-$("shareBtn").addEventListener("click", async () => { try { await navigator.share({ title: "Traitors Night", text: "Join our game of Traitors Night", url: $("shareLink").value }); } catch {} });
+if (navigator.share || APP) $("shareBtn").hidden = false;
+$("shareBtn").addEventListener("click", async () => { if (APP) return APP.share("Join our game of Traitors Night: " + $("shareLink").value); try { await navigator.share({ title: "Traitors Night", text: "Join our game of Traitors Night", url: $("shareLink").value }); } catch {} });
 $("qrBtn").addEventListener("click", () => {
   const box = $("qrBox");
   if (!box.hidden) { box.hidden = true; $("qrBtn").textContent = "Show QR code"; return; }
@@ -2368,13 +3379,17 @@ $("uploadIn").addEventListener("change", e => usePhoto(e.target));
 $("joinForm").addEventListener("submit", e => {
   e.preventDefault();
   const n = clip($("nameInput").value, 16);
-  if (!n || !myKeys) return;
+  if (!myKeys) return;
+  if (!n) { homeErr = "Type your name first."; render(); $("nameInput").focus(); return; }
   const free = Array.from({ length: AV_N }, (x, i) => i + 1).filter(k => !takenBy(k));
   if (myAv === PHOTO && myPhoto) {} else if (free.length && (!myAv || takenBy(myAv))) { homeErr = myAv ? "Someone just took that portrait. Choose another one." : "Choose your portrait first."; render(); return; }
+  // more players than portraits: play with a photo, or with your initial
+  if (myAv && myAv !== PHOTO && takenBy(myAv)) { myAv = null; store.del("av"); }
   myName = n; store.set("name", n);
+  if (!room && !netOpen && !ownerKey) return;
   if (!room) {
     room = Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[rnd(24)]).join("");
-    try { history.replaceState(null, "", location.pathname + "?room=" + room + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "")); } catch {}
+    try { history.replaceState(null, "", location.pathname + "?room=" + room + brokerQ()); } catch {}
   }
   homeErr = ""; wantJoin = true;
   prepareOwnSig();
@@ -2382,18 +3397,48 @@ $("joinForm").addEventListener("submit", e => {
   if (ready) join();
   render();
 });
+// a code, or any link of this game: a server link, a move link or the admin link
 $("codeBtn").addEventListener("click", () => {
-  const c = cleanRoom($("codeInput").value);
-  if (c.length < 3) return;
-  location.search = "?room=" + c + (params.get("broker") ? "&broker=" + encodeURIComponent(BROKER) : "");
+  const v = $("codeInput").value.trim(), link = v.match(/[?&]room=([A-Za-z0-9]{3,8})/), h = v.match(/#(?:owner|move)=[A-Za-z0-9_-]+/);
+  const c = link ? cleanRoom(link[1]) : h || /[/:?]/.test(v) ? "" : cleanRoom(v);
+  if (h) return go(c ? "?room=" + c + brokerQ() : "?home=1" + brokerQ(), h[0]);
+  if (c.length < 3) { homeErr = v ? "That isn't a server code or a game link." : ""; return render(); }
+  go("?room=" + c + brokerQ());
+});
+$("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("codeBtn").click(); } });
+$("backBtn").addEventListener("click", () => go("?room=" + cleanRoom(store.get("lastRoom")) + brokerQ()));
+for (const b of document.querySelectorAll("[data-rules]")) b.addEventListener("click", () => { $("ruleSheet").hidden = false; $("ruleSheet").scrollTop = 0; });
+for (const id of ["ruleClose", "ruleDone"]) $(id).addEventListener("click", () => { $("ruleSheet").hidden = true; });
+$("askYes").addEventListener("click", () => askDone && askDone(true));
+$("askNo").addEventListener("click", () => askDone && askDone(false));
+$("netBtn").addEventListener("click", openNet);
+$("netClose").addEventListener("click", closeNet);
+$("netSeg").addEventListener("click", e => { const b = e.target.closest("button[data-o]"); if (b) setNet(b.dataset.o === "1"); });
+$("admCtl").addEventListener("click", async () => {
+  if (admOn) { admOn = false; players.delete(pid); send("p/" + pid, null); return refresh(); }
+  if (!await ask("Take control of this server? You host it until you give control back. The players see that you are the host.", "Take control")) return;
+  admOn = true;
+  const me = { name: myName || "Admin", t: Date.now(), pub: myKeys.pub, av: null, nt: myTopic, own: ownSig, adm: 1 };
+  players.set(pid, me); send("p/" + pid, me); refresh();
+});
+$("admJoin").addEventListener("click", () => { if (admOn) send("p/" + pid, null); send("adm/" + pid, null); setTimeout(() => go("?room=" + room + brokerQ()), 250); });
+$("notesBtn").addEventListener("click", () => openNotes(thread === "notes" ? "all" : thread));
+$("nClose").addEventListener("click", () => { notesOpen = false; render(); });
+$("nLock").addEventListener("click", () => { noteLock = !noteLock; render(); });
+$("nForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const t = clip($("nInput").value, 300);
+  if (!t) return;
+  $("nInput").value = "";
+  sendTalk(thread, t);
 });
 $("leaveBtn").addEventListener("click", leave);
 $("copyBtn").addEventListener("click", async () => {
-  const inp = $("shareLink");
-  try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); try { document.execCommand("copy"); } catch {} }
+  if (!await copyText($("shareLink").value)) $("shareLink").select();
   $("copyBtn").textContent = "Copied";
   setTimeout(() => { $("copyBtn").textContent = "Copy"; }, 1500);
 });
+$("hSeg").addEventListener("click", e => { const b = e.target.closest("button[data-h]"); if (b && isHost() && state.phase === "lobby") setState({ hidMode: b.dataset.h }); });
 $("pSeg").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (b && isHost() && state.phase === "lobby") setState({ pace: b.dataset.p, talkMin: PACE[b.dataset.p].talkDef }); });
 $("bellBtn").addEventListener("click", () => { alertsOpen = !alertsOpen; alertMsg = ""; render(); });
 $("tSeg").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b && isHost() && state.phase === "lobby") setState({ traitors: +b.dataset.t }); });
@@ -2403,22 +3448,12 @@ $("xSeg").addEventListener("click", e => { const b = e.target.closest("button[da
 $("startBtn").addEventListener("click", startGame);
 $("roleBtn").addEventListener("click", () => openSheet("role"));
 $("sheetClose").addEventListener("click", () => { sheetOpen = false; render(); });
-$("chatForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const t = clip($("chatInput").value, 300);
-  if (!t) return;
-  $("chatInput").value = "";
-  sendChat(t);
-});
 $("moveBtn").addEventListener("click", async () => {
-  const link = moveLink(); let ok = false;
-  try { await navigator.clipboard.writeText(link); ok = true; } catch {}
+  const link = moveLink(); let ok = await copyText(link);
   if (!ok && navigator.share) { try { await navigator.share({ title: "My Traitors Night seat", url: link }); ok = true; } catch {} }
-  if (!ok) { const t = document.createElement("textarea"); t.value = link; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch {} t.remove(); }
   $("moveMsg").textContent = ok ? "Copied. Open it on the other phone or browser, then stop using this one." : "Couldn't copy on this phone.";
 });
 $("moveNoteX").addEventListener("click", () => { moveNote = ""; render(); });
-$("notes").addEventListener("input", () => store.set("notes:" + room + ":" + G(), $("notes").value));
 
 let lastSig = "";
 setInterval(() => {
@@ -2427,7 +3462,7 @@ setInterval(() => {
     c.textContent = left <= 0 ? c.dataset.done : fmt(left);
     c.classList.toggle("done", left <= 0);
   }
-  const q = joined ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
+  const q = joined || admView ? seqInfo() : null, sig = q ? q.sig + ":" + (roleOf(state.out) || "") : "";
   if (sig !== lastSig) { lastSig = sig; render(); }
   autoActions();
 }, 500);
@@ -2436,12 +3471,18 @@ if (!window.crypto || !crypto.subtle) {
   homeErr = "This browser can't run the game's encryption. Open the link in Chrome or Safari over https.";
   render();
 } else {
-  if (pushState === "on") pushSub(false).catch(() => {});
-  loadKeys().then(loadOwner).then(prepareOwnSig).then(() => {
+  if (APP) { pushState = appAlerts(); if (pushState === "on") APP.alertsOn(myTopic, NTFY); }
+  else if (pushState === "on") pushSub(false).catch(() => {});
+  loadKeys().then(loadOwner).then(() => {
+    try { setNetCfg(JSON.parse(store.get("netCfg") || "null"), true); } catch {}
+    admView = params.get("adm") === "1" && !!ownerKey && !!room && !store.get("in:" + room);
+    if (params.get("net") && ownerKey) openNet();
+    return prepareOwnSig();
+  }).then(() => {
     if (room) {
       try { const c = JSON.parse(store.get("state:" + room) || "null"); if (c) onState(c, true); } catch {}
       connect();
-      if (myName && store.get("in:" + room)) { wantJoin = true; joined = true; }
+      if (!admView && myName && store.get("in:" + room)) { wantJoin = true; joined = true; }
 
     }
     refresh();
