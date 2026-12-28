@@ -143,10 +143,14 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
   const z = fs.readdirSync(bad).find(f => f.endsWith(".zip")); fs.appendFileSync(path.join(bad, z), "x");
   release = bad; sh("am", "force-stop", PKG); sh("logcat", "-c"); start(); await attach();
   check("a changed update is refused", await until(() => sh("logcat -d -s TraitorsFiles").includes("wrong signature"), 30000)); check("and the old files stay", (await page.evaluate(() => TNApp.build())) === before);
-  release = REL; sh("am", "force-stop", PKG); start(); await attach();
-  check("a real update is announced", await until(() => page.evaluate(() => !document.querySelector("#updBar").hidden), 30000)); await shot("update");
-  await page.click("#updBtn"); await sleep(1500); await attach();
-  check("and loads", await until(() => page.evaluate(b => TNApp.build() > b && !!window.__fromUpdate, before), 20000), await page.evaluate(() => TNApp.build()));
+  release = REL;
+  for (let i = 1; i <= 6; i++) {
+    sh("am", "force-stop", PKG); sh("run-as " + PKG + " sed -i 's/name=\"web\" value=\"[0-9]*\"/name=\"web\" value=\"0\"/' shared_prefs/app.xml"); start(); await attach();
+    check("a real update is announced (" + i + ")", await until(() => page.evaluate(() => !document.querySelector("#updBar").hidden), 30000)); if (i === 1) await shot("update");
+    await page.click("#updBtn").catch(e => { if (e.message !== "window closed") throw e; }); // the page goes away while it answers
+    await sleep(1500); await attach();
+    check("and loads (" + i + ")", await until(() => page.evaluate(b => TNApp.build() > b && !!window.__fromUpdate, before), 20000), await page.evaluate(() => TNApp.build()));
+  }
 
   // installed again over the old one: alerts go on
   await page.evaluate(t => TNApp.alertsOn(t, "http://localhost:8898/ntfy"), topic); await until(() => listeners.has(topic));
@@ -158,6 +162,6 @@ const push = (topic, title, message, click) => listeners.get(topic).write(JSON.s
 })().catch(e => { console.log("FAIL ", e.stack); failed++; }).finally(async () => {
   // force-stops, swipes and new installs are the test's own doing; anything else ended the app by itself
   try { const ex = sh("dumpsys activity exit-info " + PKG).split("ApplicationExitInfo #").slice(1).filter(x => !/USER.?REQUESTED|USER.?STOPPED|PACKAGE.?UPDATED/i.test(x) && x.includes("process=" + PKG + " ")); check("never closed by itself", !ex.length, ex.map(x => x.replace(/\s+/g, " ").slice(0, 700)).join("\n")); } catch (e) { console.log("exit-info", e.message); }
-  if (failed) { try { console.log(sh("logcat -d -b main,system,crash | grep -E 'ActivityManager: (Killing|Process|ANR)|lowmemorykiller|F DEBUG|F libc|FATAL|am_crash' | tail -60")); await shot("end"); console.log(sh("logcat -d -s TraitorsAlerts TraitorsFiles AndroidRuntime chromium | tail -60")); } catch {} }
+  if (failed) { try { console.log(sh("logcat -d -b main,system,crash | grep -E 'ActivityManager: (Killing|Process|ANR)|lowmemorykiller|F DEBUG|F libc|FATAL|am_crash' | tail -60")); console.log(sh("dumpsys activity exit-info " + PKG).slice(0, 6000)); await shot("end"); console.log(sh("logcat -d -s TraitorsAlerts TraitorsFiles AndroidRuntime chromium | tail -60")); } catch {} }
   console.log(failed ? failed + " checks failed" : "all checks passed"); process.exit(failed ? 1 : 0);
 });
