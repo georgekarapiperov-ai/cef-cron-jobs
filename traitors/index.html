@@ -220,9 +220,9 @@ a.btnlike { text-decoration: none; }
 .seatbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--brass); color: var(--brass-ink); font-size: .85rem; line-height: 1.3;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; }
 .seatbar button { background: var(--brass-ink); color: var(--brass); white-space: nowrap; }
-.seats { position: relative; flex: 1; }
-.seats iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
-.seats iframe.on { display: block; }
+#seats { position: relative; flex: 1; }
+#seats iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: none; }
+#seats iframe.on { display: block; }
 .letter { position: fixed; inset: 0; z-index: 30; background: color-mix(in srgb, #000 72%, transparent); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .letter .paper { width: min(100%, 440px); background: #efe4cc; color: #2a1f14; border-radius: 6px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px #000a; font-family: Georgia, "Times New Roman", serif; }
 .letter .paper h2 { font-family: var(--display); margin: 0; color: #6e1414; text-align: center; }
@@ -507,7 +507,7 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
 
 <div class="seatview" id="seatView" hidden>
   <div class="seatbar"><span id="seatTxt"></span><button class="small primary" id="seatBack" type="button">Back to my seat</button></div>
-  <div class="seats" id="seats"></div>
+  <div id="seats"></div>
 </div>
 
 <div class="sheet" id="notesSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nHead">
@@ -573,7 +573,7 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
       <p>Every game runs on its own <b>server</b> with a short code. <b>Anybody can create one:</b> on the front page tap <b>Create a server</b>, type your name, choose a portrait, and share the code or the link. Whoever creates a server hosts it. The host chooses the settings, starts the game, can give any part more time or skip it, and enters whether a mission was won.</p>
       <p>The <b>admin</b> of Traitors Night hosts every server they join, and is the only host of the servers they create. The admin can see all servers, who plays on them and how far they are, and can open or close them. When the admin is looking at your server, it says so at the top. The admin can't see the players' roles, secret items, notes or chats.</p>
       <p><b>Bots:</b> the admin can fill empty chairs with bots. Everybody sees who is a bot. Bots get roles and items like everybody else. They play secret cards, vote, murder and play the hidden game, but they don't talk. They play while the game is open on the admin's phone.</p>
-      <p>The admin can <b>switch places</b> with a bot. Then the admin plays the bot's seat, and sees its role and its Notes, while a bot looks after the admin's own seat.</p></details>
+      <p>The admin can <b>switch places</b> with a bot. Then the admin plays the bot's seat, and sees its role and its Notes. Other Traitor bots follow the admin's choice at night. Meanwhile a bot looks after the admin's own seat.</p></details>
     <details><summary>Your phone</summary>
       <p><b>Alerts</b> tell you when a part begins, even when the game is closed. They never say who the Traitors are.</p>
       <p>The game goes on when phones are closed: when the time is up, any phone that is open moves it on. If a phone is lost, the others can still show the role of its banished player.</p>
@@ -2382,6 +2382,7 @@ function buzz(key) {
 let wasInGame = null;
 function render() {
   if (BOT && !BOT.on) return; // nobody looks at this seat
+  if (BOT && BOT.fresh && state && state.gid && inRoster(pid)) { BOT.fresh = false; if (state.phase !== "over") return openSheet("role"); }
   const inRoom = !!room && (joined || admView);
   $("home").hidden = inRoom;
   $("roomView").hidden = !inRoom;
@@ -3396,7 +3397,7 @@ function startBot(row) {
   if (bots.has(row.id) || !room) return;
   const b = { id: row.id, name: row.name, fire() {}, frame: el("iframe", { title: "The seat of " + row.name }) };
   bots.set(row.id, b);
-  b.seat = b.frame.tnSeat = { id: row.id, room, name: row.name, av: row.av, q: "?room=" + room + brokerQ(), on: false, line: () => botLine(b) };
+  b.seat = b.frame.tnSeat = { id: row.id, room, name: row.name, av: row.av, q: "?room=" + room + brokerQ(), on: false, fresh: false, home: pid, who: () => seatOn, line: () => botLine(b) };
   b.frame.src = location.pathname + "?seat=1"; // the same address for every bot, so the phone keeps one copy
   $("seats").append(b.frame);
 }
@@ -3418,7 +3419,7 @@ async function takeSeat(id) {
   if (!store.get("swapOk") && !await ask("Switch places with " + b.name + "? You will see their role and play for them." + (inRoster(pid) && isAlive(pid) ? " A bot plays your own seat until you come back. It never uses your items and never answers a letter for you." : ""), "Switch places")) return;
   store.set("swapOk", "1");
   if (seatOn) leaveSeat();
-  seatOn = id; b.seat.on = true; botsOpen = false;
+  seatOn = id; b.seat.on = b.seat.fresh = true; botsOpen = false;
   b.frame.className = "on"; document.documentElement.style.overflow = "hidden";
   try { b.frame.contentWindow.TNDraw(); } catch {}
   render();
@@ -3464,6 +3465,9 @@ function ripe(key, lo, hi) {
   waits[k] = Date.now() + Math.max(4000, 20 * f);
   return true;
 }
+const bossSeat = () => (BOT ? BOT.who() : seatOn);
+function leadRank(m) { const boss = bossSeat(); return (m === boss ? "0" : isBot(m) || (boss && m === (BOT ? BOT.home : pid)) ? "2" : "1") + m; }
+let autoPick = ""; // the victim the autopilot chose for the admin's own seat; a choice made by hand is never changed
 const decide = (key, p) => { const k = G() + ":" + key; if (!(k in minds)) minds[k] = Math.random() < p; return minds[k]; };
 const oneOf = a => a[rnd(a.length)];
 // somebody else came with this bot's portrait: take a free one
@@ -3495,9 +3499,13 @@ function botNight(t) {
   if (!unlocked() || !gkKey || !pickH) return;
   if (hidNight()) {
     const mine = marksOf(pid).map(x => x.t), free = victims().filter(id => !mine.includes(id));
-    if (mine.length >= 4 || !free.length || !ripe(t + "mark" + mine.length, 5, 18)) return;
+    // the names marked by the admin's seat, or by people, come first; a bot gives up one of its own for them
+    const people = mates.filter(m => m !== pid && leadRank(m)[0] < "2").sort((a, b) => (leadRank(a) < leadRank(b) ? -1 : 1)), want = people.flatMap(m => marksOf(m).map(x => x.t));
+    const miss = want.filter(id => free.includes(id)), spare = mine.filter(id => !want.includes(id));
+    if (mine.length >= 4) { if (BOT && miss.length && spare.length && ripe(t + "swap" + miss[0], 1, 5)) toggleMark(spare[0]); return; }
+    if (!free.length || !ripe(t + "mark" + mine.length + (miss[0] || ""), miss.length ? 1 : 5, miss.length ? 5 : 18)) return;
     const others = mates.filter(m => m !== pid).flatMap(m => marksOf(m).map(x => x.t)).filter(id => free.includes(id));
-    return void toggleMark(oneOf(others.length ? others : free));
+    return void toggleMark(miss[0] || oneOf(others.length ? others : free));
   }
   const offer = myOfferSent();
   if (offer && offer.day === s.day) return;
@@ -3506,11 +3514,11 @@ function botNight(t) {
     if (decide(t + "recruit", 0.6)) { if (ripe(t + "offer", 10, 35)) sendOffer(oneOf(victims())); return; }
   }
   if (!victims().length) return;
-  // agree on one name: people lead, then the bots in a fixed order
-  const rank = m => (isBot(m) ? "1" : "0") + m, lead = mates.filter(m => m !== pid && victims().includes(pickOf(m))).sort((a, b) => (rank(a) < rank(b) ? -1 : 1))[0];
-  const mine = pickOf(pid), wish = lead ? pickOf(lead) : null;
-  if (!mine) { if (ripe(t + "pick", 15, 50)) confirmVictim(wish || oneOf(victims())); }
-  else if (BOT && wish && wish !== mine && rank(lead) < rank(pid) && ripe(t + "follow" + wish, 4, 14)) confirmVictim(wish);
+  const lead = mates.filter(m => m !== pid && victims().includes(pickOf(m))).sort((a, b) => (leadRank(a) < leadRank(b) ? -1 : 1))[0];
+  const mine = pickOf(pid), wish = lead ? pickOf(lead) : null, mayMove = BOT || autoPick === nightKey() + mine;
+  const choose = id => { autoPick = nightKey() + id; confirmVictim(id); };
+  if (!mine) { if (ripe(t + "pick", 15, 50) || (wish && lead === bossSeat() && ripe(t + "pick" + wish, 1, 5))) choose(wish || oneOf(victims())); }
+  else if (mayMove && wish && wish !== mine && leadRank(lead) < leadRank(pid) && ripe(t + "follow" + wish, 1, 5)) choose(wish);
 }
 function botEscape(t) {
   const e = state.esc, hk = G() + "/" + state.day + "/", k = t + e.step + e.round + ":" + (e.turn || 0);
