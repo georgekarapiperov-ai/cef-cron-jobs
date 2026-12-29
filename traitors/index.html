@@ -258,6 +258,9 @@ a.btnlike { text-decoration: none; }
 
 /* notes */
 .notes .chat { max-height: 52vh; min-height: 200px; }
+.notes.night .chat { max-height: 38vh; min-height: 110px; }
+#notesSheet { padding-bottom: 0; }
+.notes #nForm { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 .threads { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
 .threads::-webkit-scrollbar { display: none; }
 .thread { all: unset; position: relative; flex: 0 0 62px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-size: .72rem; font-weight: 700; color: var(--muted); }
@@ -511,7 +514,7 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
 </div>
 
 <div class="sheet" id="notesSheet" hidden role="dialog" aria-modal="true" aria-labelledby="nHead">
-  <div class="wrap notes">
+  <div class="wrap notes" id="notesWrap">
     <div class="bar"><span class="display" id="nHead" style="font-size:1.3rem">Notes</span><button class="small ghost" id="nClose" type="button">Hide</button></div>
     <div class="threads" id="nThreads"></div>
     <div><h2 id="nTitle"></h2><p class="muted" id="nSub" style="font-size:.88rem"></p></div>
@@ -559,20 +562,21 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
       <p>In a tie you vote again, only for the tied players. After three ties chance decides. If nobody votes, nobody leaves.</p>
       <p>Banished players may watch, but no longer vote, write or speak at the table.</p></details>
     <details><summary>The night</summary>
-      <p>The Traitors choose one Faithful together. If they don't agree, the one with the most votes is murdered. Their choice is saved, so they can close the app. The murdered player gets a sealed letter.</p>
+      <p>At night the page looks the same on every phone: everybody can pick a suspect. The Traitors choose and murder inside <b>Notes</b>.</p>
+      <p>They choose one Faithful together: tap a name, then <b>Choose</b>. When all of them have the same name, <b>Confirm</b> murders at once. If they don't agree, the one with the most votes is murdered. Their choice is saved, so they can close the app. The murdered player gets a sealed letter.</p>
       <p>In a game with 3 Traitors, when two have been found, the last one gets one special night. Instead of murdering they may send one Faithful a secret offer. A yes makes that player a Traitor. After a no, nothing changes. Nobody is murdered that night.</p></details>
     <details><summary>The hidden game</summary>
       <p>Somewhere in the castle there is <b>a hidden game</b>. You will know it when it finds you.</p></details>
     <details><summary>Notes</summary>
       <p>The <b>Notes</b> button is at the top right, under My role. At night it is at the bottom of the page.</p>
-      <ul class="rules"><li><b>Everybody:</b> one chat for the whole game.</li><li><b>Notes:</b> your own page.</li><li><b>A player's picture:</b> a private chat only the two of you can read.</li></ul>
+      <ul class="rules"><li><b>Everybody:</b> one chat for the whole game.</li><li><b>Notes:</b> your own page. For the Traitors it is their secret chat, from the first night on.</li><li><b>A player's picture:</b> a private chat only the two of you can read.</li></ul>
       <p>The Traitors' secret chat is in there too, and it looks exactly like everybody else's Notes. So what you see on somebody's phone proves nothing. The app never shows a role in Notes.</p>
       <p>The lock next to the text box is on every phone too. Closed, it makes sure that only you read what you write. If you are Faithful, your own page is always private.</p>
       <p>Tap your own message to delete it. If you are out of the game you can read, but not write.</p></details>
     <details><summary>Host, admin and servers</summary>
       <p>Every game runs on its own <b>server</b> with a short code. <b>Anybody can create one:</b> on the front page tap <b>Create a server</b>, type your name, choose a portrait, and share the code or the link. Whoever creates a server hosts it. The host chooses the settings, starts the game, can give any part more time or skip it, and enters whether a mission was won.</p>
       <p>The <b>admin</b> of Traitors Night hosts every server they join, and is the only host of the servers they create. The admin can see all servers, who plays on them and how far they are, and can open or close them. When the admin is looking at your server, it says so at the top. The admin can't see the players' roles, secret items, notes or chats.</p>
-      <p><b>Bots:</b> the admin can fill empty chairs with bots. Everybody sees who is a bot. Bots get roles and items like everybody else. They play secret cards, vote, murder and play the hidden game, but they don't talk. They play while the game is open on the admin's phone.</p>
+      <p><b>Bots:</b> the admin can fill empty chairs with bots. Everybody sees who is a bot. Bots get roles and items like everybody else. They play secret cards, vote, murder and play the hidden game. They don't talk, but Traitor bots write in the Traitors' chat who they choose. They play while the game is open on the admin's phone.</p>
       <p>The admin can <b>switch places</b> with a bot. Then the admin plays the bot's seat, and sees its role and its Notes. Other Traitor bots follow the admin's choice at night. Meanwhile a bot looks after the admin's own seat.</p></details>
     <details><summary>Your phone</summary>
       <p><b>Alerts</b> tell you when a part begins, even when the game is closed. They never say who the Traitors are.</p>
@@ -2086,7 +2090,8 @@ function consensus() {
   const v = picks[0];
   return v && picks.every(p => p === v) && isAlive(v) && !myRole.mates.includes(v) ? v : null;
 }
-let pending = { key: "", id: null }, nightMode = "kill";
+let pending = { key: "", id: null };
+const susKey = () => "sus:" + room + ":" + G() + ":" + state.day;
 const nightKey = () => G() + ":" + (state ? state.day : 0);
 const pendingId = () => (pending.key === nightKey() ? pending.id : null);
 function setPending(id) { pending = { key: nightKey(), id }; render(); }
@@ -2095,30 +2100,6 @@ async function confirmVictim(id, say) {
   pending = { key: "", id: null };
   await pickVictim(id);
   if (say) await sendChat("I choose " + nameOf(id));
-}
-function pickStatus() {
-  const ms = aliveMates(), box = el("div", { class: "stack" });
-  const tl = el("ul", { class: "tally" });
-  for (const m of ms) {
-    const t = pickOf(m);
-    tl.append(el("li", null, el("span", null, m === pid ? "You" : nameOf(m)), t ? el("span", { class: "tag-t" }, nameOf(t)) : el("span", { class: "muted" }, "still choosing")));
-  }
-  box.append(el("p", { class: "label" }, "Who each of you chose"), tl);
-  const picks = ms.map(pickOf), agreed = picks.length && picks.every(x => x && x === picks[0]);
-  box.append(el("p", { class: "muted center" }, agreed ? "You all chose " + nameOf(picks[0]) + "."
-    : picks.some(Boolean) && new Set(picks.filter(Boolean)).size > 1 ? "You don't agree yet. Talk in the chat and choose the same person." : "When you all choose the same person, the murder happens."));
-  return box;
-}
-function choicePanel() {
-  const mine = pickOf(pid), pend = pendingId();
-  if (pend && pend !== mine) return el("div", { class: "verdict t" },
-    el("p", { class: "label" }, "You are about to choose"), el("p", { class: "display big" }, nameOf(pend)),
-    el("div", { class: "row" },
-      el("button", { class: "primary grow", type: "button", onclick: () => confirmVictim(pend, false) }, "Choose " + nameOf(pend)),
-      el("button", { class: "ghost", type: "button", onclick: () => setPending(null) }, "Cancel")));
-  if (mine) return el("div", { class: "verdict t" }, el("p", { class: "label" }, "Your choice"), el("p", { class: "display big" }, nameOf(mine)),
-    el("p", { class: "muted" }, "Tap another name to change it."));
-  return el("div", { class: "verdict" }, el("p", { class: "label" }, "Your choice"), el("p", { class: "muted" }, "Tap a name below to choose your victim."));
 }
 
 async function pickVictim(target) {
@@ -2138,7 +2119,7 @@ function startNight(more) {
   const rec = recruitTonight(), hid = !rec && hiddenTonight(state.day), nightEnds = after(P().night / (hid ? 2 : 1));
   setState(Object.assign({ phase: "night", nights: (state.nights || 0) + 1, nightEnds, nightFree: false, recruitNight: rec ? state.day : null, hid: hid ? state.day : null }, more || {}));
   notify(everyone(), "Night falls", (rec ? "Two Traitors have been found. Tonight only, the last Traitor may recruit a Faithful instead of murdering. " : "")
-    + "The Traitors have until " + clockAt(nightEnds) + " to decide.");
+    + "The Traitors have until " + clockAt(nightEnds) + " to decide. Everybody, open Notes for a moment.");
   notify(everyone(), "The night is over", "Open the app to see what happened in the castle.", nightEnds);
 }
 // the night's deadline; a night that started with a longer deadline is capped at the current night length
@@ -2324,7 +2305,7 @@ function deleteTalk(m) {
   else { send((t === "m" ? "msg/" : "dm/") + key, null); talkGone.add(m.k); delete talk[m.k]; }
   refresh();
 }
-let notesOpen = false, thread = "all", noteLock = false, tapped = "";
+let nightWas = false, notesOpen = false, thread = "all", noteLock = false, tapped = "";
 const readMap = () => { try { return JSON.parse(store.get("read:" + room + ":" + G()) || "{}"); } catch { return {}; } };
 function unread(th) { const seen = readMap()[th] || 0; return threadMsgs(th).filter(m => m.from !== pid && m.ts > seen).length; }
 function markRead(th) {
@@ -2381,6 +2362,7 @@ function buzz(key) {
 /* ---------- render ---------- */
 let wasInGame = null;
 function render() {
+  if (state) { if (nightWas && state.phase !== "night") { notesOpen = false; pending = { key: "", id: null }; } nightWas = state.phase === "night"; }
   if (BOT && !BOT.on) return; // nobody looks at this seat
   if (BOT && BOT.fresh && state && state.gid && inRoster(pid)) { BOT.fresh = false; if (state.phase !== "over") return openSheet("role"); }
   const inRoom = !!room && (joined || admView);
@@ -2735,68 +2717,15 @@ function renderStage() {
     if (rec) st.append(el("div", { class: "banner" }, "Two Traitors have been found. Tonight, and only tonight, the last Traitor may recruit a Faithful instead of murdering. The chosen Faithful gets a secret letter and can say yes or no."));
     if (s.nightEnds) st.append(el("p", { class: "label center" }, "The Traitors decide until " + clockAt(nEnd(s))), timer(nEnd(s), "sm", "Dawn…"));
     const notesB = () => el("button", { class: "ghost", type: "button", onclick: () => openNotes("notes") }, "Notes" + (unreadAll() ? " (" + unreadAll() + ")" : ""));
-    if (me && alive && isTraitor() && hidNight()) {
-      const mk = marksOf(pid).map(x => x.t), four = markRank(), mates = aliveMates();
-      st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "Tonight is different"), el("p", { class: "display big" }, "Mark four players"),
-        el("p", { class: "muted" }, "Nobody is murdered by your hand tonight. The four you mark play for their lives in the Escape Room before breakfast, and one of them may not come back.")));
-      st.append(el("p", { class: "label center" }, "You marked " + mk.length + " of 4"));
-      const grid = el("div", { class: "names" });
-      for (const id of s.alive.filter(x => x !== pid)) {
-        const by = mates.filter(m => marksOf(m).some(x => x.t === id)).map(m => m === pid ? "you" : nameOf(m));
-        grid.append(el("button", { type: "button", class: mk.includes(id) ? "on" : "", "data-name": nameOf(id), disabled: !mk.includes(id) && mk.length >= 4 ? "" : false, onclick: () => toggleMark(id) },
-          face(id), nameOf(id), el("small", null, by.length ? "marked by " + by.join(", ") : "mark?")));
-      }
-      st.append(grid);
-      st.append(el("p", { class: "label" }, "Marked as it stands"), four.length ? el("div", { class: "chips" }, ...four.map(id => el("span", { class: "chip" }, nameOf(id)))) : el("p", { class: "muted center" }, "Nobody yet."));
-      st.append(el("p", { class: "muted", style: "font-size:.88rem" }, "The Faithful with the most of your votes are marked. If it is equal, whoever was chosen first. One of you is marked as soon as another one of you chooses them. Empty places are filled by chance."));
-      if (four.length === 4 && mates.every(m => marksOf(m).length === 4)) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMarks(markRank()) }, "Send them to the Escape Room now"));
-      st.append(notesB());
-    } else if (me && alive && isTraitor()) {
-      const mates = aliveMates(), mine = pickOf(pid), pend = pendingId(), sentO = myOfferSent();
-      const canRecruit = rec && mates.length === 1 && !s.recruitUsed;
-      if (sentO && sentO.day === s.day) {
-        st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "You chose to recruit"), el("p", { class: "display big" }, nameOf(sentO.target)),
-          el("p", { class: "muted" }, "Your sealed letter has been delivered. " + nameOf(sentO.target) + " doesn't know who sent it. If they say yes, they join you. If they say no, nothing changes. Either way, nobody is murdered tonight.")));
-        st.append(autoNote("Waiting for the answer until " + clockAt(nEnd(s)) + "."));
-      } else {
-        if (canRecruit) {
-          st.append(el("div", { class: "seg", style: "grid-template-columns:repeat(2,1fr)" },
-            el("button", { type: "button", "aria-pressed": String(nightMode !== "recruit"), onclick: () => { nightMode = "kill"; pending = { key: "", id: null }; render(); } }, "Murder"),
-            el("button", { type: "button", "aria-pressed": String(nightMode === "recruit"), onclick: () => { nightMode = "recruit"; pending = { key: "", id: null }; render(); } }, "Recruit")));
-        }
-        if (canRecruit && nightMode === "recruit") {
-          st.append(el("p", { class: "muted center" }, "Choose one Faithful to receive your secret offer. You can only do this once, and tonight you can't also murder."));
-          if (pend) st.append(el("div", { class: "verdict t" }, el("p", { class: "label" }, "Send the offer to"), el("p", { class: "display big" }, nameOf(pend)),
-            el("div", { class: "row" },
-              el("button", { class: "primary grow", type: "button", onclick: () => { pending = { key: "", id: null }; sendOffer(pend); } }, "Send the letter"),
-              el("button", { class: "ghost", type: "button", onclick: () => setPending(null) }, "Cancel"))));
-          const grid = el("div", { class: "names" });
-          for (const id of s.alive.filter(x => !myRole.mates.includes(x))) grid.append(el("button", { type: "button", class: pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
-            face(id), nameOf(id), el("small", null, "recruit?")));
-          st.append(grid);
-        } else {
-          st.append(el("p", { class: "muted center" }, mates.length > 1 ? "Choose one Faithful to murder. Agree on the same person in your chat." : "Choose one Faithful to murder."));
-          st.append(choicePanel());
-          const grid = el("div", { class: "names" });
-          for (const id of victims()) {
-            const by = mates.filter(m => pickOf(m) === id).map(m => m === pid ? "you" : nameOf(m));
-            grid.append(el("button", { type: "button", class: mine === id ? "on" : pend === id ? "pend" : "", "data-name": nameOf(id), onclick: () => setPending(id) },
-              face(id), nameOf(id), el("small", null, by.length ? "chosen by " + by.join(", ") : "victim?")));
-          }
-          st.append(grid, pickStatus());
-          const v = consensus();
-          if (v) st.append(el("button", { class: "primary", type: "button", onclick: () => commitMurder(v) }, "Murder " + nameOf(v) + " now"));
-        }
-      }
-      st.append(notesB());
-    } else if (me && alive) {
-      st.append(el("p", { class: "muted center" }, "The Traitors are choosing. Keep looking at your phone so nobody can tell who is who."));
-      const sus = store.get("sus:" + room + ":" + G() + ":" + s.day);
+    // this page is the same for a Traitor and a Faithful: everything the Traitors do at night happens in Notes
+    if (me && alive) {
+      st.append(el("p", { class: "muted center" }, "The Traitors choose in Notes. Everybody, open Notes for a moment, so nobody can tell who is who."));
+      const sus = store.get(susKey());
       st.append(el("div", { class: "verdict" }, el("p", { class: "label" }, "Your top suspect"),
         sus ? el("p", { class: "display big" }, nameOf(sus)) : el("p", { class: "muted" }, "Tap a name below. Only you see this.")));
       const grid = el("div", { class: "names" });
       for (const id of s.alive) if (id !== pid) grid.append(el("button", { type: "button", class: sus === id ? "on" : "", "data-name": nameOf(id),
-        onclick: () => { store.set("sus:" + room + ":" + G() + ":" + s.day, id); render(); } }, face(id), nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
+        onclick: () => { store.set(susKey(), id); render(); } }, face(id), nameOf(id), el("small", null, sus === id ? "your top suspect" : "suspect")));
       st.append(grid);
       st.append(notesB());
     } else st.append(el("p", { class: "muted center" }, "You are out. Stay quiet while the Traitors choose."));
@@ -3208,7 +3137,15 @@ function renderSheet() {
     else {
       if (!others.length) mw.append(el("p", { class: "muted" }, "You are the only Traitor."));
       else mw.append(el("div", { class: "chips", style: "justify-content:flex-start" }, ...others.map(m => el("span", { class: "chip" }, nameOf(m) + (isAlive(m) ? "" : " (out)")))));
-      mw.append(el("p", { class: "muted", style: "font-size:.88rem" }, "Your chat with them is the page called Notes inside Notes. It looks the same on everybody's phone."));
+      const now = state.phase === "night" && isAlive(pid), last = aliveMates().length === 1, step = t => el("p", null, t);
+      mw.append(el("span", { class: "label" }, now ? "Tonight" : "Your secret chat"));
+      if (now && hidNight()) mw.append(step("Tonight is different: nobody is murdered by your hand. Choose four names in Notes. They play for their lives in the Escape Room before breakfast, and one of them may not come back."),
+        step("You can choose each other too: one of you is in as soon as another one of you chooses them. The Faithful with the most of your choices are in. If it is equal, whoever was chosen first. Empty places are filled by chance."));
+      else if (now) mw.append(step("Murder in Notes: tap a name, then Choose." + (last ? "" : " Your fellow Traitors see it in the chat. When you all have the same name,") + (paceOf(state) === "eve" ? (last ? " The murder happens at once." : " the murder happens at once.") : (last ? " Then tap Confirm." : " tap Confirm."))),
+        state.recruitNight === state.day && last && !state.recruitUsed ? step("Only tonight you may recruit instead: tap a name, then Send the letter. They can say yes or no. Nobody is murdered then, and you can only do this once.") : "");
+      else mw.append(step("Tap Notes, then the page Notes. Only you and your fellow Traitors read it. At night you also choose the victim there."));
+      mw.append(el("button", { class: now ? "primary" : "ghost", type: "button", id: "toNotes", onclick: () => { sheetOpen = false; openNotes("notes"); } }, "Open Notes"),
+        el("p", { class: "muted", style: "font-size:.88rem" }, "Notes looks the same on everybody's phone, so nobody can tell that it is your chat."));
     }
   }
   ib.hidden = !known.length;
@@ -3231,18 +3168,39 @@ function msgList(msgs, ul, canTap) {
     tapped === m.k && canTap ? el("button", { class: "small ghost", type: "button", onclick: e => { e.stopPropagation(); tapped = ""; deleteTalk(m); } }, "Delete") : null));
   return ul;
 }
-// The Traitors' tools and the Faithful's own guesses use the same boxes, words and places on purpose.
+// The Traitors murder here. The Faithful pick a suspect here, with the same boxes, words and buttons on purpose:
+// every sentence that explains the Traitors' part is on every phone.
 function quickBox() {
-  const box = $("nQuick"), night = state.phase === "night" && isAlive(pid) && thread === "notes"; box.replaceChildren();
+  const s = state, box = $("nQuick"), night = s.phase === "night" && isAlive(pid) && thread === "notes"; box.replaceChildren();
   box.hidden = !night;
   if (!night) return;
-  const tr = sharedNotes(), sk = "sus:" + room + ":" + G() + ":" + state.day, hid = tr && hidNight(), mk = hid ? marksOf(pid).map(x => x.t) : [];
-  const chosen = id => (hid ? mk.includes(id) : tr ? pickOf(pid) === id : store.get(sk) === id);
-  const pick = id => (hid ? toggleMark(id) : tr ? confirmVictim(id, true) : (store.set(sk, id), render()));
-  box.append(el("p", { class: "label" }, "Quick pick"),
-    el("div", { class: "quick" }, ...(tr && !hid ? victims() : state.alive.filter(x => x !== pid)).map(id => el("button", { type: "button", class: chosen(id) ? "on" : "", "data-quick": nameOf(id), onclick: () => pick(id) }, nameOf(id)))));
-  const said = tr ? aliveMates().map(m => (m === pid ? "You" : nameOf(m)) + ": " + (hid ? marksOf(m).map(x => nameOf(x.t)).join(", ") || "…" : pickOf(m) ? nameOf(pickOf(m)) : "…")) : ["You: " + (store.get(sk) ? nameOf(store.get(sk)) : "…")];
-  box.append(el("p", { class: "muted", style: "font-size:.88rem" }, said.join(" · ")));
+  const small = t => el("p", { class: "muted", style: "font-size:.88rem" }, t), tr = isTraitor(), until = s.nightEnds ? clockAt(nEnd(s)) : "";
+  if (tr && !sharedNotes()) return void box.append(small("One moment…"));
+  const chip = (id, cls, act, off) => el("button", { type: "button", class: cls, "data-quick": nameOf(id), disabled: off ? "" : false, onclick: act }, nameOf(id));
+  const who = m => (m === pid ? "You" : nameOf(m)), meFirst = l => l.slice().sort((a, b) => (b === pid) - (a === pid)), others = s.alive.filter(x => x !== pid);
+  if (tr && hidNight()) {
+    const mk = marksOf(pid).map(x => x.t), four = markRank(), mates = aliveMates();
+    box.append(el("p", { class: "label" }, "Choose four names (" + mk.length + " of 4)"), small("Tonight is different. My role tells you why."),
+      el("div", { class: "quick" }, ...others.map(id => chip(id, mk.includes(id) ? "on" : "", () => toggleMark(id), !mk.includes(id) && mk.length >= 4))),
+      small(meFirst(mates).map(m => who(m) + ": " + (marksOf(m).map(x => nameOf(x.t)).join(", ") || "…")).join(" · ")),
+      small("As it stands: " + (four.map(nameOf).join(", ") || "nobody yet") + "."),
+      el("button", { class: "primary", type: "button", id: "nConfirm", disabled: four.length === 4 && mates.every(m => marksOf(m).length === 4) ? false : "", onclick: () => commitMarks(markRank()) }, "Confirm the four"));
+    return;
+  }
+  const sent = tr ? myOfferSent() : null;
+  if (sent && sent.day === s.day) return void box.append(el("p", { class: "label" }, "Your letter is with " + nameOf(sent.target)), small("Waiting for the answer" + (until ? " until " + until : "") + ". Nobody is murdered tonight."));
+  const mates = tr ? aliveMates() : [], mine = tr ? pickOf(pid) : store.get(susKey()), pend = pendingId(), next = pend && pend !== mine ? pend : null, all = tr ? consensus() : mine;
+  const choose = id => { if (tr) return confirmVictim(id, mates.length > 1); pending = { key: "", id: null }; store.set(susKey(), id); render(); };
+  box.append(el("p", { class: "label" }, "Choose a name"),
+    el("div", { class: "quick" }, ...(tr ? victims() : others).map(id => chip(id, next === id ? "pend" : mine === id ? "on" : "", () => setPending(pend === id ? null : id)))),
+    small(tr ? meFirst(mates).map(m => who(m) + ": " + (pickOf(m) ? nameOf(pickOf(m)) : "…")).join(" · ") : "You: " + (mine ? nameOf(mine) : "…")));
+  const row = el("div", { class: "row" });
+  if (next) row.append(el("button", { class: "primary grow", type: "button", id: "nChoose", onclick: () => choose(next) }, "Choose " + nameOf(next)));
+  else row.append(el("button", { class: "primary grow", type: "button", id: "nConfirm", disabled: all ? false : "", onclick: () => { if (tr) return commitMurder(consensus()); notesOpen = false; render(); } }, mine ? "Confirm " + nameOf(mine) : "Confirm"));
+  const to = next || mine;
+  if (tr && to && s.recruitNight === s.day && mates.length === 1 && !s.recruitUsed) row.append(el("button", { class: "ghost grow", type: "button", id: "nLetter", onclick: () => { pending = { key: "", id: null }; sendOffer(to); } }, "Send " + nameOf(to) + " the letter"));
+  box.append(row, small((s.recruitNight === s.day ? "Tonight the last Traitor may send a secret letter instead of murdering. " : "")
+    + (paceOf(s) === "eve" ? "As soon as all Traitors have chosen the same name, the murder happens." : "When all Traitors have chosen the same name, Confirm murders at once.") + (until ? " Otherwise the most chosen name is murdered at " + until + "." : "")));
 }
 function renderNotes() {
   const show = notesOpen && state && state.phase !== "lobby" && inRoster(pid);
@@ -3257,14 +3215,15 @@ function renderNotes() {
   tab("notes", el("span", { class: "tpic" }, "✎"), "Notes", 0);
   for (const id of threadIds().slice(2).sort((a, b) => isAlive(b) - isAlive(a))) tab(id, face(id, "tpic"), nameOf(id), thread === id ? 0 : unread(id));
   strip.scrollLeft = keep;
+  $("notesWrap").classList.toggle("night", state.phase === "night"); $("nTitle").hidden = thread === "notes"; // the page is called Notes already
   $("nTitle").textContent = thread === "all" ? "Everybody" : thread === "notes" ? "Notes" : nameOf(thread);
-  $("nSub").textContent = thread === "all" ? "Everybody in the game reads this." : thread === "notes" ? "Write down what you notice." : "Only you and " + nameOf(thread) + " can read this.";
+  $("nSub").textContent = thread === "all" ? "Everybody in the game reads this." : thread === "notes" ? (state.phase === "night" && isAlive(pid) ? "Traitors: this is your secret chat, choose your victim here. Faithful: only you read this page, choose a suspect. It looks the same on every phone." : (state.nights || 0) >= 1 ? "Faithful: only you read this page. Traitors: this is your secret chat." : "Only you read this page. From the first night on, it is the secret chat of the Traitors.") : "Only you and " + nameOf(thread) + " can read this.";
   quickBox();
   const pw = $("nPhrases"), can = thread === "notes" || (isAlive(pid) && isAlive(thread === "all" ? pid : thread)) || state.phase === "over"; pw.replaceChildren();
   if (can && isAlive(pid) && state.phase !== "over") {
     const others = state.alive.filter(x => x !== pid && !(sharedNotes() && thread === "notes" && myRole.mates.includes(x)));
     const base = thread === "all" ? ["Who do you suspect?", "Where do we meet?", "I am Faithful", "Think before you vote"] : thread === "notes" ? ["I agree", "Too quiet", "Not them", "Vote with the group", "Who suspects us?"] : ["Who do you suspect?", "I trust you", "Let's vote together", "Let's talk"];
-    pw.append(...base.concat(thread === "notes" ? others.map(id => "Let's vote out " + nameOf(id)) : []).map(t => el("button", { type: "button", onclick: () => sendTalk(thread, t) }, t)));
+    pw.append(...base.concat(thread === "notes" && state.phase !== "night" ? others.map(id => "Let's vote out " + nameOf(id)) : []).map(t => el("button", { type: "button", onclick: () => sendTalk(thread, t) }, t)));
   }
   const c = $("nChat"), atEnd = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
   msgList(threadMsgs(thread), c, true);
@@ -3516,7 +3475,7 @@ function botNight(t) {
   if (!victims().length) return;
   const lead = mates.filter(m => m !== pid && victims().includes(pickOf(m))).sort((a, b) => (leadRank(a) < leadRank(b) ? -1 : 1))[0];
   const mine = pickOf(pid), wish = lead ? pickOf(lead) : null, mayMove = BOT || autoPick === nightKey() + mine;
-  const choose = id => { autoPick = nightKey() + id; confirmVictim(id); };
+  const choose = id => { autoPick = nightKey() + id; confirmVictim(id, !!BOT && mates.length > 1); };
   if (!mine) { if (ripe(t + "pick", 15, 50) || (wish && lead === bossSeat() && ripe(t + "pick" + wish, 1, 5))) choose(wish || oneOf(victims())); }
   else if (mayMove && wish && wish !== mine && leadRank(lead) < leadRank(pid) && ripe(t + "follow" + wish, 1, 5)) choose(wish);
 }
