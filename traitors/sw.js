@@ -42,16 +42,23 @@ self.addEventListener("notificationclick", e => {
 });
 
 // the game files: always fresh from the network, the last copy kept for when the signal drops
+// the page is kept once, whatever stands behind the "?", so an old copy can never come back
+const copyKey = r => (r.mode === "navigate" ? r.url.split(/[?#]/)[0] : r);
+async function keepCopy(r, res) {
+  const c = await caches.open("tn-app");
+  if (r.mode === "navigate") await c.delete(copyKey(r), { ignoreSearch: true });
+  await c.put(copyKey(r), res);
+}
 self.addEventListener("fetch", e => {
   const r = e.request;
   if (r.method !== "GET" || new URL(r.url).origin !== self.location.origin) return;
   e.respondWith((async () => {
     try {
       const res = await fetch(r);
-      if (res && res.ok) { const c = await caches.open("tn-app"); c.put(r, res.clone()).catch(() => {}); }
+      if (res && res.ok) keepCopy(r, res.clone()).catch(() => {});
       return res;
     } catch (err) {
-      const hit = await caches.match(r, { ignoreSearch: r.mode === "navigate" });
+      const hit = await caches.match(copyKey(r));
       if (hit) return hit;
       throw err;
     }
