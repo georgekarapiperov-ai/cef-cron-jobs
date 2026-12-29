@@ -455,6 +455,16 @@ button.pcard:focus-visible { outline: 3px solid var(--brass); outline-offset: 2p
         <div class="stepper"><button type="button" id="botLess" aria-label="Remove a bot">−</button><b id="botNum" aria-live="polite">0 bots</b><button type="button" id="botMore" aria-label="Add a bot">+</button></div>
         <p class="muted" id="botNote" style="font-size:.88rem"></p>
       </div>
+      <div class="stack" id="noBots" hidden>
+        <span class="label">Bots</span>
+        <p class="muted" style="font-size:.88rem">Only the admin of Traitors Night can add bots, and this phone isn't signed in as the admin here.</p>
+        <button class="small ghost" id="ownBtn" type="button">👑 I am the admin</button>
+        <div class="stack" id="ownBox" hidden>
+          <label class="label" for="ownIn">Paste your private owner link</label>
+          <div class="row"><input id="ownIn" class="grow" type="text" maxlength="600" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#owner=…"><button class="primary" id="ownGo" type="button">OK</button></div>
+          <p class="err" id="ownErr" role="alert" hidden></p>
+        </div>
+      </div>
       <button class="primary" id="startBtn" type="button">Choose the Traitors</button>
       <p class="muted center" id="lobbyNote"></p>
     </div>
@@ -675,6 +685,11 @@ const ECDSA = { name: "ECDSA", namedCurve: "P-256" }, ECDSA_SIGN = { name: "ECDS
 let ownerKey = null, ownerPub = null, ownSig = null, ownerNote = "";
 const ownerOk = {};
 const ownMsg = (r, id) => enc8.encode("traitorsnight-host:" + r + ":" + id);
+async function ownerKeyFrom(d) {
+  const k = await subtle.importKey("jwk", Object.assign({}, OWNER_PUB, { d }), ECDSA, false, ["sign"]), t = enc8.encode("check");
+  if (!await subtle.verify(ECDSA_SIGN, ownerPub, await subtle.sign(ECDSA_SIGN, k, t), t)) throw new Error("mismatch");
+  return k;
+}
 async function loadOwner() {
   ownerPub = await subtle.importKey("jwk", OWNER_PUB, ECDSA, false, ["verify"]);
   const m = location.hash.match(/^#owner=([A-Za-z0-9_-]{43})$/);
@@ -682,10 +697,7 @@ async function loadOwner() {
   const d = m ? m[1] : store.get("owner");
   if (!d) return;
   try {
-    const k = await subtle.importKey("jwk", Object.assign({}, OWNER_PUB, { d }), ECDSA, false, ["sign"]);
-    const t = enc8.encode("check");
-    if (!await subtle.verify(ECDSA_SIGN, ownerPub, await subtle.sign(ECDSA_SIGN, k, t), t)) throw new Error("mismatch");
-    ownerKey = k; store.set("owner", d);
+    ownerKey = await ownerKeyFrom(d); store.set("owner", d);
     if (m) ownerNote = "You are the admin now. This phone hosts every server it joins.";
   } catch { if (m) homeErr = "That host link is not valid."; }
 }
@@ -1336,6 +1348,7 @@ function join() {
   store.set("in:" + room, "1"); store.set("lastRoom", room);
   announce();
   wakeBots();
+  if (state && ownerKey && state.host === pid && state.owned === false) setState({ owned: true });
   if (!state && !BOT) setState({ phase: "lobby", host: pid, owned: !!ownerKey, traitors: 3, pace: "3d", talkMin: 60, gid: null, log: [], alive: [] });
   refresh();
 }
@@ -3422,6 +3435,7 @@ function renderBots() {
   if (seatOn && (!state || state.phase === "lobby" || !inRoster(seatOn))) return leaveSeat();
   const inGame = !!state && state.phase !== "lobby", n = bots.size, b = bots.get(seatOn);
   $("botWrap").hidden = !canBots();
+  $("noBots").hidden = inGame || !!ownerKey || !isHost();
   if (canBots()) {
     $("botNum").textContent = n === 1 ? "1 bot" : n + " bots"; $("botLess").disabled = !n; $("botMore").disabled = chairs() >= MAX;
     $("botNote").textContent = chairs() >= MAX ? "The server is full (" + MAX + " players)." : "Bots fill the empty chairs and play by themselves while the game is open on this phone. Everybody sees who is a bot. During the game you can switch places with one.";
@@ -3862,6 +3876,13 @@ $("dSeg").addEventListener("click", e => { const b = e.target.closest("button[da
 $("mSeg").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (b && isHost() && state.phase === "lobby") setState({ talkMin: +b.dataset.m }); });
 $("xSeg").addEventListener("click", e => { const b = e.target.closest("button[data-x]"); if (b && isHost() && state.phase === "lobby") setState({ missions: b.dataset.x === "on" }); });
 $("startBtn").addEventListener("click", startGame);
+$("ownBtn").addEventListener("click", () => { $("ownBox").hidden = false; $("ownBtn").hidden = true; $("ownIn").focus(); });
+$("ownGo").addEventListener("click", async () => {
+  const m = $("ownIn").value.trim().match(/#owner=([A-Za-z0-9_-]{43})$/);
+  try { if (!m) throw new Error("no key"); await ownerKeyFrom(m[1]); } catch { $("ownErr").textContent = "That isn't the owner link. It ends with #owner= and a long code."; $("ownErr").hidden = false; return; }
+  store.set("owner", m[1]); go("?room=" + room + brokerQ());
+});
+$("ownIn").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("ownGo").click(); } });
 $("botMore").addEventListener("click", addBot);
 $("botLess").addEventListener("click", () => { const id = [...bots.keys()].pop(); if (id && canBots()) { send("p/" + id, null); dropBot(id); render(); } });
 $("botSwap").addEventListener("click", () => { botsOpen = true; render(); });
